@@ -33,6 +33,20 @@ export interface SyncMetaRecord {
   value: any;
 }
 
+export interface SyncConflictRecord {
+  id?: number;
+  conflictId: string;
+  collection: string;
+  docId: string;
+  detectedAt: string;
+  conflictingFields: string[];
+  reason: string;
+  localRecord: Record<string, any>;
+  cloudRecord: Record<string, any>;
+  status: "OPEN" | "RESOLVED_CLOUD" | "RESOLVED_LOCAL";
+  resolvedAt?: string;
+}
+
 export interface GenericOfflineRecord {
   id?: number;
   _id: string;
@@ -80,9 +94,11 @@ export class ERPDexie extends Dexie {
   expenses!: Table<GenericOfflineRecord, number>;
   productserials!: Table<GenericOfflineRecord, number>;
   systemlogs!: Table<GenericOfflineRecord, number>;
+  synctombstones!: Table<GenericOfflineRecord, number>;
   vault!: Table<LocalTransactionVault, number>;
   syncQueue!: Table<SyncQueueRecord, number>;
   syncMeta!: Table<SyncMetaRecord, string>;
+  conflicts!: Table<SyncConflictRecord, number>;
 
   constructor() {
     super("oilshopERP");
@@ -170,6 +186,11 @@ export class ERPDexie extends Dexie {
     });
     this.version(8).stores(storeSchema);
     this.version(9).stores(storeSchema);
+    this.version(10).stores({
+      ...storeSchema,
+      synctombstones: "++id, &_id, collection, docId, deletedAt, updatedAt",
+      conflicts: "++id, &conflictId, collection, docId, status, detectedAt",
+    });
   }
 }
 

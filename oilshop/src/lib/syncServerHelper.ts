@@ -3,12 +3,16 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { normalizeCollectionName } from "@/lib/firestore/firestore";
 
+export type SyncTransportMode = "auto" | "firebase-direct" | "remote-hub" | "local-only";
+
 export interface RuntimeSyncConfig {
   cloudSyncUrl: string;
   businessId: string;
   deviceId: string;
   syncSecretToken: string;
   autoSyncEnabled: boolean;
+  syncTransport?: SyncTransportMode;
+  firebaseDirectEnabled?: boolean;
 }
 
 function getFsPath(): { fs: typeof import("fs"); path: typeof import("path") } | null {
@@ -29,6 +33,7 @@ export function getRuntimeSyncConfig(): RuntimeSyncConfig {
   const envBusinessId = (process.env.ALHADID_BUSINESS_ID || "al-hadeed-traders-main").trim();
   const envDeviceId = (process.env.ALHADID_DEVICE_ID || "cloud-hub").trim();
   const envSecret = (process.env.ALHADID_SYNC_SECRET || "").trim();
+  const envTransport = (process.env.ALHADID_SYNC_TRANSPORT || "auto").trim() as SyncTransportMode;
 
   const defaults: RuntimeSyncConfig = {
     cloudSyncUrl: envCloudUrl,
@@ -36,6 +41,8 @@ export function getRuntimeSyncConfig(): RuntimeSyncConfig {
     deviceId: envDeviceId,
     syncSecretToken: envSecret,
     autoSyncEnabled: true,
+    syncTransport: envTransport,
+    firebaseDirectEnabled: process.env.ALHADID_FIREBASE_DIRECT === "1",
   };
 
   const dataDir = process.env.ALHADID_DATA_DIR;
@@ -49,12 +56,22 @@ export function getRuntimeSyncConfig(): RuntimeSyncConfig {
       const preferDiskConfig = process.env.ALHADID_DESKTOP_MODE === "1";
       const parsedUrl = typeof parsed?.cloudSyncUrl === "string" ? parsed.cloudSyncUrl.trim().replace(/\/+$/, "") : "";
       const parsedSecret = typeof parsed?.syncSecretToken === "string" ? parsed.syncSecretToken.trim() : "";
+      const rawTransport = String(parsed?.syncTransport || envTransport || "auto").trim();
+      const validTransport: SyncTransportMode =
+        rawTransport === "firebase-direct" || rawTransport === "remote-hub" || rawTransport === "local-only"
+          ? rawTransport
+          : "auto";
       return {
         cloudSyncUrl: preferDiskConfig ? (typeof parsed?.cloudSyncUrl === "string" ? parsedUrl : envCloudUrl) : (envCloudUrl || parsedUrl),
         businessId: String(parsed?.businessId || envBusinessId).trim(),
         deviceId: String(parsed?.deviceId || envDeviceId).trim(),
         syncSecretToken: preferDiskConfig ? (typeof parsed?.syncSecretToken === "string" ? parsedSecret : envSecret) : (envSecret || parsedSecret),
         autoSyncEnabled: parsed?.autoSyncEnabled !== false,
+        syncTransport: validTransport,
+        firebaseDirectEnabled:
+          typeof parsed?.firebaseDirectEnabled === "boolean"
+            ? parsed.firebaseDirectEnabled
+            : validTransport === "firebase-direct" || defaults.firebaseDirectEnabled,
       };
     }
   } catch {
@@ -78,6 +95,12 @@ export function saveRuntimeSyncConfig(patch: Partial<RuntimeSyncConfig>): Runtim
       : {}),
     ...(typeof patch.autoSyncEnabled === "boolean"
       ? { autoSyncEnabled: patch.autoSyncEnabled }
+      : {}),
+    ...(typeof patch.syncTransport === "string"
+      ? { syncTransport: patch.syncTransport }
+      : {}),
+    ...(typeof patch.firebaseDirectEnabled === "boolean"
+      ? { firebaseDirectEnabled: patch.firebaseDirectEnabled }
       : {}),
   };
 

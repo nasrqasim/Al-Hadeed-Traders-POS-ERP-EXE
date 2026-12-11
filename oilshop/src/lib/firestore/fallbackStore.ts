@@ -311,6 +311,10 @@ function applySaveInMemory(normalized: string, docId: string, data: any, preserv
     createdAt: data?.createdAt || (existingIdx >= 0 ? list[existingIdx]?.createdAt : now) || now,
     updatedAt: effectiveUpdatedAt,
   };
+  const prevUpdatedAt =
+    existingIdx >= 0
+      ? (list[existingIdx]?.updatedAt || list[existingIdx]?.createdAt || null)
+      : null;
 
   if (existingIdx >= 0) {
     list[existingIdx] = preserveRemoteTimestamp ? { ...list[existingIdx], ...doc, updatedAt: effectiveUpdatedAt } : { ...list[existingIdx], ...doc };
@@ -327,6 +331,7 @@ function applySaveInMemory(normalized: string, docId: string, data: any, preserv
       docId: String(docId),
       action: "upsert",
       data: { ...doc },
+      baseUpdatedAt: doc._baseUpdatedAt ?? prevUpdatedAt ?? null,
       createdAt: effectiveUpdatedAt,
     });
   }
@@ -368,13 +373,16 @@ function writeOutboxUnsafe(ops: any[]): void {
   } catch {}
 }
 
-function appendOutboxEntry(entry: { opId: string; collection: string; docId: string; action: "upsert" | "delete"; data?: any; createdAt: string }): void {
+function appendOutboxEntry(entry: { opId: string; collection: string; docId: string; action: "upsert" | "delete"; data?: any; baseUpdatedAt?: string | null; createdAt: string }): void {
   if (!shouldRecordLocalOutbox()) return;
   const list = readOutboxUnsafe();
-  // Coalesce multiple rapid edits of the same non-financial doc or replace matching docId while preserving deletes
+  // Preserve earliest baseUpdatedAt across coalesced offline edits so cloud conflict checks detect concurrent edits
   const idx = list.findIndex((x) => x.collection === entry.collection && x.docId === entry.docId);
   if (idx >= 0) {
-    list[idx] = { ...entry, baseUpdatedAt: list[idx].baseUpdatedAt || entry.data?.updatedAt || null };
+    list[idx] = {
+      ...entry,
+      baseUpdatedAt: list[idx].baseUpdatedAt !== undefined ? list[idx].baseUpdatedAt : (entry.baseUpdatedAt ?? null),
+    };
   } else {
     list.push(entry);
   }

@@ -7,10 +7,11 @@ import CustomerModal from "@/components/erp/maintain/CustomerModal";
 import QuickReceiptModal from "@/components/erp/maintain/QuickReceiptModal";
 import WhatsAppShareModal from "@/components/erp/whatsapp/WhatsAppShareModal";
 import CustomerProfileHistory from "@/components/erp/maintain/CustomerProfileHistory";
-import { Plus, FileText, Download, Printer, UserCheck, UserX, Wallet, Search, Edit2, Trash2, MapPin, FileSpreadsheet, ArrowLeft, Play, Calendar, MessageCircle } from "lucide-react";
+import { Plus, FileText, Download, Printer, UserCheck, UserX, Wallet, Search, Edit2, Trash2, MapPin, FileSpreadsheet, ArrowLeft, Play, Calendar, MessageCircle, RefreshCw } from "lucide-react";
 import ERPStatCard from "@/components/erp/ui/ERPStatCard";
 import { exportToExcel, downloadTemplate, printPage, triggerFileInput, importFromExcel } from "@/lib/excel";
 import { getStartOfMonthStr, getCurrentDateStr } from "@/lib/dateUtils";
+import { useSync } from "@/components/providers/OfflineSyncProvider";
 
 export default function CustomersPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -32,6 +33,8 @@ export default function CustomersPage() {
   const [ledgerTransactions, setLedgerTransactions] = useState<any[]>([]);
   const [isLedgerLoading, setIsLedgerLoading] = useState(false);
   const [shopProfile, setShopProfile] = useState<any>(null);
+  const [refreshBanner, setRefreshBanner] = useState<string | null>(null);
+  const { refreshFromCloud } = useSync();
 
   const formatBalance = (val: number) => {
     if (val === undefined || val === null) return "Rs. 0";
@@ -48,11 +51,31 @@ export default function CustomersPage() {
       const json = await res.json();
       if (json.ok) {
         setCustomers(json.data);
+        setSelectedLedgerCustomer((prev: any) => {
+          if (!prev) return prev;
+          const updated = json.data.find((c: any) => String(c._id || c.id) === String(prev._id || prev.id));
+          return updated || prev;
+        });
       }
     } catch (e) {
       console.error(e);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleRefresh = async () => {
+    setRefreshBanner(null);
+    const syncRes = await refreshFromCloud(["parties", "invoices", "cashreceipts", "bankreceipts"]);
+    await fetchCustomers();
+    if (syncRes.ok) {
+      setRefreshBanner(
+        syncRes.updatedCount > 0 || syncRes.deletedCount > 0
+          ? `Cloud synced (${syncRes.updatedCount} updated, ${syncRes.deletedCount} removed)`
+          : "Local database is up to date with cloud"
+      );
+    } else if (syncRes.error) {
+      setRefreshBanner(syncRes.error);
     }
   };
 
@@ -404,11 +427,21 @@ export default function CustomersPage() {
         title="Customer Balances" 
         subtitle="Master Data / Customer Balances"
         actions={[
+          { label: "Refresh", onClick: handleRefresh, icon: RefreshCw },
           { label: "Export Excel", onClick: () => exportToExcel(customers, "CustomerBalances.xlsx"), icon: FileSpreadsheet },
           { label: "Download Template", onClick: () => downloadTemplate(["Company Name", "Contact Person", "Phone", "Email", "NTN", "Location", "Balance", "Status"], "CustomerTemplate.xlsx"), icon: Download },
           { label: "Import Excel", onClick: handleImport, icon: FileText },
         ]}
       />
+      {refreshBanner && (
+        <div
+          data-testid="customers-refresh-status"
+          className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800/70 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 flex items-center justify-between"
+        >
+          <span>{refreshBanner}</span>
+          <button onClick={() => setRefreshBanner(null)} className="text-slate-400 hover:text-slate-600 ml-3">Dismiss</button>
+        </div>
+      )}
 
       {/* Stats Section */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

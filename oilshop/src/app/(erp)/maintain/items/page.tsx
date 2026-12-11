@@ -6,9 +6,10 @@ import ERPPageHeader from "@/components/erp/ui/ERPPageHeader";
 import ERPStatCard from "@/components/erp/ui/ERPStatCard";
 import ERPDataTable from "@/components/erp/ui/ERPDataTable";
 import ItemModal from "@/components/erp/maintain/ItemModal";
-import { Plus, FileText, Download, Printer, Network, List, Package, Layers, AlertTriangle, Edit2, Trash2, FileSpreadsheet, ChevronRight, Folder } from "lucide-react";
+import { Plus, FileText, Download, Printer, Network, List, Package, Layers, AlertTriangle, Edit2, Trash2, FileSpreadsheet, ChevronRight, Folder, RefreshCw } from "lucide-react";
 import { exportToExcel, downloadTemplate, printPage, triggerFileInput, importFromExcel } from "@/lib/excel";
 import CategoryModal from "@/components/erp/maintain/CategoryModal";
+import { useSync } from "@/components/providers/OfflineSyncProvider";
 
 export default function ItemsPage() {
   const { data: session } = useSession();
@@ -26,6 +27,12 @@ export default function ItemsPage() {
   const [selectedSubCatId, setSelectedSubCatId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
+  const { refreshFromCloud } = useSync();
+
+  const handleRefresh = async () => {
+    await refreshFromCloud(["items", "categories"]);
+    await Promise.all([fetchItems(), fetchCategories()]);
+  };
 
   const fetchItems = async () => {
     setIsLoading(true);
@@ -172,6 +179,7 @@ export default function ItemsPage() {
     <div className="space-y-6">
       <ERPPageHeader title="Chart of Inventory" subtitle="Manage product categories, sub-categories and individual items"
         actions={[
+          { label: "Refresh", onClick: handleRefresh, icon: RefreshCw },
           { label: "Print", onClick: printPage, icon: Printer },
           { label: "Export", onClick: () => exportToExcel(items, "Items.xlsx"), icon: FileSpreadsheet },
           ...(!isSalesUser ? [

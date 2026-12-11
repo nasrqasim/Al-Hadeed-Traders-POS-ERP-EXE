@@ -5,6 +5,7 @@ import { Download, Printer, Play, RefreshCw, TrendingUp, TrendingDown, DollarSig
 import { exportToExcel, printPage } from "@/lib/excel";
 import { useState, useEffect, useMemo } from "react";
 import { getDefaultDateRange } from "@/lib/dateUtils";
+import { useSync } from "@/components/providers/OfflineSyncProvider";
 
 export default function ProfitLossReportPage() {
   const { fromDate: defaultFrom, toDate: defaultTo } = getDefaultDateRange();
@@ -21,6 +22,12 @@ export default function ProfitLossReportPage() {
     "otherIncome": true
   });
   const [detailsOn, setDetailsOn] = useState(true);
+  const { refreshFromCloud } = useSync();
+
+  const handleRefreshFromCloud = async () => {
+    await refreshFromCloud(["invoices", "expenses", "otherincomes", "journalentries", "items"]);
+    await handleGenerate();
+  };
 
   const handleGenerate = async () => {
     setIsLoading(true);
@@ -190,7 +197,7 @@ export default function ProfitLossReportPage() {
       stats={stats}
       filters={Filters}
       actions={[
-        { label: "Refresh", onClick: handleGenerate, icon: RefreshCw, variant: "danger" },
+        { label: "Refresh", onClick: handleRefreshFromCloud, icon: RefreshCw, variant: "danger" },
         { label: "Print Statement", onClick: printPage, icon: Printer },
         { label: "Export Excel", onClick: () => {
           if (!report) return alert("Please generate report first");

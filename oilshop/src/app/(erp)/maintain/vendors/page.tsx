@@ -8,9 +8,10 @@ import QuickPaymentModal from "@/components/erp/maintain/QuickPaymentModal";
 import WhatsAppShareModal from "@/components/erp/whatsapp/WhatsAppShareModal";
 import VendorProfileHistory from "@/components/erp/maintain/VendorProfileHistory";
 import CategoryManagementModal from "@/components/erp/maintain/CategoryManagementModal";
-import { Plus, FileText, Download, Printer, UserCheck, UserX, Wallet, Search, Edit2, Trash2, MapPin, User, Hash, FileSpreadsheet, MessageCircle, Settings, Tag } from "lucide-react";
+import { Plus, FileText, Download, Printer, UserCheck, UserX, Wallet, Search, Edit2, Trash2, MapPin, User, Hash, FileSpreadsheet, MessageCircle, Settings, Tag, RefreshCw } from "lucide-react";
 import ERPStatCard from "@/components/erp/ui/ERPStatCard";
 import { exportToExcel, downloadTemplate, printPage, printListDocument, triggerFileInput, importFromExcel } from "@/lib/excel";
+import { useSync } from "@/components/providers/OfflineSyncProvider";
 
 export default function VendorsPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -28,6 +29,12 @@ export default function VendorsPage() {
   const [categories, setCategories] = useState<string[]>([]);
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [hoveredVendor, setHoveredVendor] = useState<any | null>(null);
+  const { refreshFromCloud } = useSync();
+
+  const handleRefresh = async () => {
+    await refreshFromCloud(["parties", "categories"]);
+    await Promise.all([fetchVendors(), fetchCategories()]);
+  };
 
   const fetchCategories = async () => {
     try {
@@ -357,6 +364,7 @@ export default function VendorsPage() {
           title="Vendors" 
           subtitle="Master Data / Vendors"
           actions={[
+            { label: "Refresh", onClick: handleRefresh, icon: RefreshCw },
             { label: "Export Excel", onClick: () => exportToExcel(vendors, "Vendors.xlsx"), icon: FileSpreadsheet },
             { label: "Print List", onClick: () => printListDocument({
                 title: "Vendor Balances Report",

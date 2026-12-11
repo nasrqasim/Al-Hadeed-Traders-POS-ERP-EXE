@@ -17,13 +17,29 @@ export async function GET(req: NextRequest) {
   const cfg = getRuntimeSyncConfig();
   const hasCloudBridge = hasActiveCloudConnection();
   const remoteConfigured = Boolean(cfg.cloudSyncUrl);
+  const directConfigured =
+    cfg.syncTransport === "firebase-direct" || Boolean(cfg.firebaseDirectEnabled);
+
+  const mode = hasCloudBridge
+    ? "cloud-hub"
+    : cfg.syncTransport === "local-only"
+    ? "local-only"
+    : directConfigured && !remoteConfigured
+    ? "firebase-direct"
+    : remoteConfigured && cfg.syncTransport !== "firebase-direct"
+    ? "remote-hub"
+    : directConfigured
+    ? "firebase-direct"
+    : "local-only";
 
   return NextResponse.json(
     {
       ok: true,
-      mode: hasCloudBridge ? "cloud-hub" : remoteConfigured ? "remote-hub" : "local-only",
+      mode,
       hasCloudBridge,
       remoteConfigured,
+      firebaseDirectEnabled: Boolean(cfg.firebaseDirectEnabled),
+      syncTransport: cfg.syncTransport || "auto",
       cloudSyncUrl: cfg.cloudSyncUrl,
       businessId: cfg.businessId,
       deviceId: cfg.deviceId,
@@ -48,6 +64,8 @@ export async function POST(req: NextRequest) {
       businessId: typeof body?.businessId === "string" ? body.businessId : undefined,
       syncSecretToken: typeof body?.syncSecretToken === "string" ? body.syncSecretToken : undefined,
       autoSyncEnabled: typeof body?.autoSyncEnabled === "boolean" ? body.autoSyncEnabled : undefined,
+      syncTransport: typeof body?.syncTransport === "string" ? body.syncTransport : undefined,
+      firebaseDirectEnabled: typeof body?.firebaseDirectEnabled === "boolean" ? body.firebaseDirectEnabled : undefined,
     });
 
     return NextResponse.json(
@@ -57,6 +75,8 @@ export async function POST(req: NextRequest) {
         businessId: updated.businessId,
         deviceId: updated.deviceId,
         autoSyncEnabled: updated.autoSyncEnabled,
+        syncTransport: updated.syncTransport || "auto",
+        firebaseDirectEnabled: Boolean(updated.firebaseDirectEnabled),
       },
       { headers: buildCorsHeaders(req) }
     );

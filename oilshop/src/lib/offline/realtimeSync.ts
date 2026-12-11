@@ -1,15 +1,24 @@
-import { offlineDB, upsertRecordsByMongoId } from "@/lib/dexie";
+import { offlineDB } from "@/lib/dexie";
 import { collection, onSnapshot, query, where, limit } from "firebase/firestore";
 import { signInWithCustomToken } from "firebase/auth";
 import { auth, db } from "@/lib/firebase/client";
-import { ERP_SYNC_COLLECTIONS, SYNC_BACKUP_VERSION, toIsoTimestamp } from "@/lib/syncMetadata";
+import { ERP_SYNC_COLLECTIONS, SYNC_BACKUP_VERSION } from "@/lib/syncMetadata";
+import { applyRemoteDeltaPayload, broadcastRemoteDataUpdated } from "./deltaApplier";
+import {
+  attachDirectFirebaseListeners,
+  detachDirectFirebaseListeners,
+  INITIAL_SEED_CURSOR,
+  pullIncrementalDirectFromFirebase,
+} from "./directFirebaseSync";
 
-const INITIAL_SEED_CURSOR = "2026-12-07T14:45:00.000Z";
+export { applyRemoteDeltaPayload, broadcastRemoteDataUpdated };
 
 export interface ClientSyncConfig {
-  mode: "cloud-hub" | "remote-hub" | "local-only";
+  mode: "cloud-hub" | "firebase-direct" | "remote-hub" | "local-only";
   hasCloudBridge: boolean;
   remoteConfigured: boolean;
+  firebaseDirectEnabled: boolean;
+  syncTransport: "auto" | "firebase-direct" | "remote-hub" | "local-only";
   cloudSyncUrl: string;
   businessId: string;
   deviceId: string;
@@ -31,6 +40,10 @@ let lastRealtimeDeltaError: string | null = null;
 
 export function getLastRealtimeError(): string | null {
   return lastRealtimeDeltaError;
+}
+
+export function setLastRealtimeError(msg: string | null): void {
+  lastRealtimeDeltaError = msg;
 }
 
 export function invalidateCachedSyncConfig(): void {
@@ -68,16 +81,43 @@ export async function getClientSyncConfig(forceRefresh = false): Promise<ClientS
   const cloudSyncUrl = String(rawHubUrl).trim().replace(/\/+$/, "");
   const hasCloudBridge = Boolean(serverCfg?.hasCloudBridge);
   const remoteConfigured = Boolean(cloudSyncUrl);
-  const mode: ClientSyncConfig["mode"] = hasCloudBridge
-    ? "cloud-hub"
-    : remoteConfigured
-    ? "remote-hub"
-    : "local-only";
+
+  const rawTransport = String(
+    desktopCfg?.syncTransport || serverCfg?.syncTransport || "auto"
+  ).trim();
+  const syncTransport: ClientSyncConfig["syncTransport"] =
+    rawTransport === "firebase-direct" ||
+    rawTransport === "remote-hub" ||
+    rawTransport === "local-only"
+      ? rawTransport
+      : "auto";
+
+  const hasSignedInFirebaseUser = Boolean(auth && auth.currentUser);
+  const firebaseDirectEnabled = Boolean(
+    desktopCfg?.firebaseDirectEnabled ??
+      serverCfg?.firebaseDirectEnabled ??
+      (syncTransport === "firebase-direct" || (!remoteConfigured && hasSignedInFirebaseUser))
+  );
+
+  let mode: ClientSyncConfig["mode"] = "local-only";
+  if (hasCloudBridge) {
+    mode = "cloud-hub";
+  } else if (syncTransport === "local-only") {
+    mode = "local-only";
+  } else if (syncTransport === "firebase-direct" || (firebaseDirectEnabled && !remoteConfigured)) {
+    mode = "firebase-direct";
+  } else if (remoteConfigured) {
+    mode = "remote-hub";
+  } else if (firebaseDirectEnabled) {
+    mode = "firebase-direct";
+  }
 
   cachedSyncConfig = {
     mode,
     hasCloudBridge,
     remoteConfigured,
+    firebaseDirectEnabled,
+    syncTransport,
     cloudSyncUrl,
     businessId: String(desktopCfg?.businessId || serverCfg?.businessId || "al-hadeed-traders-main"),
     deviceId: String(desktopCfg?.deviceId || serverCfg?.deviceId || "browser-client"),
@@ -101,122 +141,9 @@ export function buildHubHeaders(cfg: ClientSyncConfig): Record<string, string> {
   };
 }
 
-export function broadcastRemoteDataUpdated(detail: {
-  collections: string[];
-  updatedCount: number;
-  deletedCount: number;
-  source: string;
-}): void {
-  if (typeof window === "undefined") return;
-  window.dispatchEvent(new CustomEvent("erp-remote-data-updated", { detail }));
-  window.dispatchEvent(new CustomEvent("dashboard-refresh"));
-  window.dispatchEvent(new CustomEvent("erp-sync-state-changed"));
-}
-
-export async function applyRemoteDeltaPayload(
-  changes: Record<string, any[]> | undefined,
-  tombstones: any[] | undefined,
-  source = "cloud-hub"
-): Promise<{ updatedCount: number; deletedCount: number; collections: string[] }> {
-  const touched = new Set<string>();
-  let updatedCount = 0;
-  let deletedCount = 0;
-
-  // Read local pending IDs so remote polls never clobber unsynced offline edits
-  const pendingRecords = await offlineDB.syncQueue.where("status").anyOf(["PENDING", "SYNCING"]).toArray().catch(() => []);
-  const pendingIds = new Set(pendingRecords.map((r) => String(r.localId || r.payload?._id || "")).filter(Boolean));
-
-  if (changes && typeof changes === "object") {
-    for (const [colName, docs] of Object.entries(changes)) {
-      if (!Array.isArray(docs) || docs.length === 0) continue;
-      const normCol = colName.toLowerCase();
-      const table = (offlineDB as any)[normCol];
-      if (!table) continue;
-
-      const safeDocs: any[] = [];
-      for (const raw of docs) {
-        const docId = String(raw?._id || raw?.id || "").trim();
-        if (!docId || pendingIds.has(docId)) continue;
-        safeDocs.push({
-          ...raw,
-          _id: docId,
-          syncStatus: "SYNCED",
-        });
-      }
-
-      if (safeDocs.length > 0) {
-        try {
-          const count = await upsertRecordsByMongoId(table, safeDocs, "SYNCED");
-          if (count > 0) {
-            updatedCount += count;
-            touched.add(normCol);
-          }
-        } catch (err) {
-          console.warn(`[RealtimeSync] Failed upserting ${normCol}:`, err);
-        }
-      }
-    }
-  }
-
-  if (Array.isArray(tombstones) && tombstones.length > 0) {
-    for (const tomb of tombstones) {
-      const normCol = String(tomb?.collection || "").toLowerCase();
-      const docId = String(tomb?.docId || "").trim();
-      if (!normCol || !docId || pendingIds.has(docId)) continue;
-
-      const table = (offlineDB as any)[normCol];
-      if (table) {
-        try {
-          const existing = await table.where("_id").equals(docId).first();
-          if (existing) {
-            const existingUpdated = Date.parse(toIsoTimestamp(existing.updatedAt) || "1970-01-01T00:00:00.000Z");
-            const deletedAtMs = Date.parse(toIsoTimestamp(tomb.deletedAt) || new Date().toISOString());
-            if (deletedAtMs >= existingUpdated && existing.id) {
-              await table.delete(existing.id);
-              deletedCount++;
-              touched.add(normCol);
-            }
-          }
-        } catch {}
-      }
-    }
-  }
-
-  // Keep local Desktop Electron Next.js local-db/*.json synchronized alongside Dexie
-  if (updatedCount > 0 || deletedCount > 0) {
-    try {
-      await fetch("/api/offline/apply-remote", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Sync-Origin": "background-sync",
-        },
-        body: JSON.stringify({
-          changes: changes || {},
-          tombstones: tombstones || [],
-        }),
-      });
-    } catch {
-      // Non-fatal in remote web/offline
-    }
-
-    const colList = Array.from(touched);
-    broadcastRemoteDataUpdated({
-      collections: colList,
-      updatedCount,
-      deletedCount,
-      source,
-    });
-  }
-
-  return {
-    updatedCount,
-    deletedCount,
-    collections: Array.from(touched),
-  };
-}
-
-export async function pullIncrementalDelta(options: { forceFull?: boolean; collections?: string[] } = {}): Promise<{
+export async function pullIncrementalDelta(
+  options: { forceFull?: boolean; collections?: string[]; force?: boolean } = {}
+): Promise<{
   ok: boolean;
   updatedCount: number;
   deletedCount: number;
@@ -234,6 +161,22 @@ export async function pullIncrementalDelta(options: { forceFull?: boolean; colle
   }
 
   const cfg = await getClientSyncConfig();
+
+  if (cfg.mode === "firebase-direct") {
+    const directRes = await pullIncrementalDirectFromFirebase(
+      cfg.businessId,
+      cfg.deviceId,
+      options
+    );
+    lastRealtimeDeltaError = directRes.ok ? null : directRes.error || "Firebase sync failed";
+    return {
+      ok: directRes.ok,
+      updatedCount: directRes.updatedCount,
+      deletedCount: directRes.deletedCount,
+      error: directRes.error,
+    };
+  }
+
   if (!cfg.hasCloudBridge && !cfg.cloudSyncUrl) {
     return { ok: true, updatedCount: 0, deletedCount: 0 };
   }
@@ -343,7 +286,7 @@ async function attachFirestoreNativeSnapshotsIfAuthenticated(cfg: ClientSyncConf
     firestoreListenersAttached = true;
     const cursorRecord = await offlineDB.syncMeta.get("lastDeltaCursor").catch(() => null);
     const sinceIso = String(cursorRecord?.value || new Date().toISOString());
-    const liveCols = ["parties", "items", "invoices", "cashreceipts", "bankreceipts", "cashpayments", "bankpayments", "sync_tombstones"];
+    const liveCols = ["parties", "items", "invoices", "cashreceipts", "bankreceipts", "cashpayments", "bankpayments", "synctombstones"];
 
     for (const colName of liveCols) {
       const q = query(collection(db, colName), where("updatedAt", ">", sinceIso), limit(100));
@@ -354,7 +297,7 @@ async function attachFirestoreNativeSnapshotsIfAuthenticated(cfg: ClientSyncConf
           const tombstones: any[] = [];
           snapshot.docChanges().forEach((chg) => {
             const data = chg.doc.data() as Record<string, any>;
-            if (colName === "sync_tombstones") {
+            if (colName === "synctombstones") {
               tombstones.push({ _id: chg.doc.id, id: chg.doc.id, ...data });
             } else if (chg.type !== "removed") {
               if (data.originDeviceId === cfg.deviceId) return;
@@ -373,13 +316,28 @@ async function attachFirestoreNativeSnapshotsIfAuthenticated(cfg: ClientSyncConf
       firestoreUnsubs.push(unsub);
     }
   } catch {
-    // Gracefully skip direct Firebase Auth snapshot when Firebase Auth is not enabled in Console
+    // Gracefully skip custom-token snapshot when Firebase Admin/Auth unavailable
   }
 }
 
 export async function startRealtimeSyncListeners(): Promise<void> {
   if (typeof window === "undefined" || !navigator.onLine) return;
   const cfg = await getClientSyncConfig();
+
+  if (cfg.mode === "firebase-direct") {
+    if (activeEventSource) {
+      try {
+        activeEventSource.close();
+      } catch {}
+      activeEventSource = null;
+      activeHubUrlKey = "";
+    }
+    await attachDirectFirebaseListeners(cfg.businessId, cfg.deviceId);
+    return;
+  }
+
+  detachDirectFirebaseListeners();
+
   if (!cfg.hasCloudBridge && !cfg.cloudSyncUrl) return;
 
   const baseUrl = cfg.cloudSyncUrl || "";
@@ -430,6 +388,7 @@ export async function startRealtimeSyncListeners(): Promise<void> {
 }
 
 export function stopRealtimeSyncListeners(): void {
+  detachDirectFirebaseListeners();
   if (activeEventSource) {
     try {
       activeEventSource.close();

@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState, useCallback, ReactNode } from "react";
 import { installOfflineFetchInterceptor } from "@/lib/offline/offlineFetchInterceptor";
-import { startAutoSync, getSyncStats, syncPendingQueue, clearSyncedQueue, SyncStats } from "@/lib/offline/syncManager";
+import { startAutoSync, getSyncStats, syncPendingQueue, refreshFromCloud, clearSyncedQueue, SyncStats } from "@/lib/offline/syncManager";
 import { ensureOfflineDataSeeded } from "@/lib/offline/eagerSeeder";
 import { SYNC_BACKUP_VERSION } from "@/lib/syncMetadata";
 
@@ -10,6 +10,15 @@ const CURRENT_BACKUP_VERSION = SYNC_BACKUP_VERSION;
 
 interface SyncContextType extends SyncStats {
   syncNow: () => Promise<void>;
+  refreshFromCloud: (collections?: string[]) => Promise<{
+    ok: boolean;
+    synced: number;
+    failed: number;
+    updatedCount: number;
+    deletedCount: number;
+    status: SyncStats["status"];
+    error?: string;
+  }>;
   clearSynced: () => Promise<void>;
   refreshStats: () => Promise<void>;
 }
@@ -20,7 +29,8 @@ const defaultStats: SyncStats = {
   pendingCount: 0,
   syncedCount: 0,
   failedCount: 0,
-  status: "ONLINE",
+  conflictCount: 0,
+  status: "LOCAL_ONLY",
   lastSyncStatus: null,
   lastSyncTime: null
 };
@@ -28,6 +38,14 @@ const defaultStats: SyncStats = {
 const SyncContext = createContext<SyncContextType>({
   ...defaultStats,
   syncNow: async () => {},
+  refreshFromCloud: async () => ({
+    ok: false,
+    synced: 0,
+    failed: 0,
+    updatedCount: 0,
+    deletedCount: 0,
+    status: "LOCAL_ONLY",
+  }),
   clearSynced: async () => {},
   refreshStats: async () => {}
 });
@@ -83,8 +101,14 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
   }, [refreshStats]);
 
   const syncNow = async () => {
-    await syncPendingQueue();
+    await syncPendingQueue({ force: true });
     await refreshStats();
+  };
+
+  const handleRefreshFromCloud = async (collections?: string[]) => {
+    const result = await refreshFromCloud(collections);
+    await refreshStats();
+    return result;
   };
 
   const clearSynced = async () => {
@@ -93,7 +117,15 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <SyncContext.Provider value={{ ...stats, syncNow, clearSynced, refreshStats }}>
+    <SyncContext.Provider
+      value={{
+        ...stats,
+        syncNow,
+        refreshFromCloud: handleRefreshFromCloud,
+        clearSynced,
+        refreshStats,
+      }}
+    >
       {children}
     </SyncContext.Provider>
   );

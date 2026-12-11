@@ -17,6 +17,7 @@ import ReorderNotificationBell from "@/components/erp/ReorderNotificationBell";
 import SyncIndicator from "@/components/layout/SyncIndicator";
 import UpdateNotification from "@/components/layout/UpdateNotification";
 import { InstallAppButton } from "@/components/pwa/InstallAppButton";
+import { useSync } from "@/components/providers/OfflineSyncProvider";
 
 interface TopBarProps {
   title: string;
@@ -40,6 +41,18 @@ export default function TopBar({
   onWidgetToggle 
 }: TopBarProps) {
   const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const { refreshFromCloud, isSyncing } = useSync();
+
+  const handleCloudRefresh = async () => {
+    if (isRefreshing) return;
+    setIsRefreshing(true);
+    try {
+      await refreshFromCloud();
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
 
   useEffect(() => {
     const savedTheme = localStorage.getItem("theme") as "light" | "dark" | null;
@@ -97,11 +110,13 @@ export default function TopBar({
             {theme === "light" ? <Moon size={18} /> : <Sun size={18} />}
           </button>
           <button 
-            onClick={() => window.location.reload()}
-            className="p-1.5 sm:p-2 text-maroon-200 hover:bg-white/10 rounded-lg transition-all"
-            title="Refresh"
+            onClick={handleCloudRefresh}
+            data-testid="topbar-refresh-btn"
+            disabled={isRefreshing}
+            className="p-1.5 sm:p-2 text-maroon-200 hover:bg-white/10 rounded-lg transition-all disabled:opacity-60"
+            title="Sync with Cloud & Refresh Data"
           >
-            <RefreshCw size={18} />
+            <RefreshCw size={18} className={(isRefreshing || isSyncing) ? "animate-spin" : ""} />
           </button>
           <ReorderNotificationBell />
           {/* Widget Visibility — only shown on dashboard */}

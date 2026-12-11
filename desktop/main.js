@@ -145,6 +145,8 @@ function readOrInitSyncConfig(userDataDir, deviceId) {
     deviceId,
     syncSecretToken: (process.env.ALHADID_SYNC_SECRET || "").trim(),
     autoSyncEnabled: true,
+    syncTransport: (process.env.ALHADID_SYNC_TRANSPORT || "auto").trim(),
+    firebaseDirectEnabled: process.env.ALHADID_FIREBASE_DIRECT === "1",
     updatedAt: new Date().toISOString(),
   };
 
@@ -608,6 +610,8 @@ ipcMain.handle("desktop:set-sync-config", (_evt, nextCfg = {}) => {
     ...(typeof nextCfg.businessId === "string" && nextCfg.businessId.trim() ? { businessId: nextCfg.businessId.trim() } : {}),
     ...(typeof nextCfg.syncSecretToken === "string" ? { syncSecretToken: nextCfg.syncSecretToken.trim() } : {}),
     ...(typeof nextCfg.autoSyncEnabled === "boolean" ? { autoSyncEnabled: nextCfg.autoSyncEnabled } : {}),
+    ...(typeof nextCfg.syncTransport === "string" ? { syncTransport: nextCfg.syncTransport.trim() } : {}),
+    ...(typeof nextCfg.firebaseDirectEnabled === "boolean" ? { firebaseDirectEnabled: nextCfg.firebaseDirectEnabled } : {}),
     deviceId,
     updatedAt: new Date().toISOString(),
   };

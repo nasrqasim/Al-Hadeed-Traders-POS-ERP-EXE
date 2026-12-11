@@ -7,6 +7,7 @@ import { computeCanonicalFIFOPnL } from "@/lib/fifoProfitEngine";
 import { useState, useEffect, useMemo } from "react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, Legend } from 'recharts';
 import { getDefaultDateRange } from "@/lib/dateUtils";
+import { useSync } from "@/components/providers/OfflineSyncProvider";
 
 export default function ItemProfitLossReportPage() {
   const { fromDate: defaultFrom, toDate: defaultTo } = getDefaultDateRange();
@@ -24,6 +25,12 @@ export default function ItemProfitLossReportPage() {
   const [itemsList, setItemsList] = useState<any[]>([]);
   const [categoriesList, setCategoriesList] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const { refreshFromCloud } = useSync();
+
+  const handleRefreshFromCloud = async () => {
+    await refreshFromCloud(["invoices", "parties", "items", "categories"]);
+    await fetchFilterData();
+  };
 
     const fetchFilterData = async () => {
     setIsLoading(true);
@@ -256,7 +263,7 @@ export default function ItemProfitLossReportPage() {
       stats={stats}
       filters={Filters}
       actions={[
-        { label: "Refresh", onClick: fetchFilterData, icon: RefreshCw, variant: "danger" },
+        { label: "Refresh", onClick: handleRefreshFromCloud, icon: RefreshCw, variant: "danger" },
         { label: "Print P&L", onClick: printPage, icon: Printer },
         { label: "Export Excel", onClick: () => exportToExcel(data, "ItemProfitLoss.xlsx"), icon: FileSpreadsheet },
       ]}

@@ -8,18 +8,61 @@ This guide explains how to deploy, configure, synchronize, update, and recover *
 
 - **NEVER copy or bundle `al-hadeed-traders-firebase-adminsdk-*.json`, `FIREBASE_PRIVATE_KEY`, `FIREBASE_CLIENT_EMAIL`, or `GOOGLE_APPLICATION_CREDENTIALS` into client PC installers.**
 - In packaged desktop mode (`desktop/main.js`), the Electron main process explicitly strips `FIREBASE_PRIVATE_KEY`, `FIREBASE_CLIENT_EMAIL`, `MONGODB_URI`, `WHATSAPP_ACCESS_TOKEN`, and `GOOGLE_APPLICATION_CREDENTIALS` before starting the local Next.js runtime.
-- Instead, only the **central Cloud Sync Hub** holds Firebase Admin / Cloud Firestore credentials, while client EXEs authenticate to the Hub using:
-  - `businessId` (must match the Hub's authorized tenant, default `al-hadeed-traders-main`)
-  - `syncSecretToken` / `X-Alhadid-Sync-Secret` (must match `ALHADID_SYNC_SECRET` on the Hub)
-  - Unique per-PC `deviceId` (auto-generated and persisted in `device-id.txt`)
-
-Unauthorized requests with a mismatched `businessId` or wrong sync secret are rejected by the Hub with **HTTP `403 Forbidden`**.
+- Client EXEs support **two** multi-PC synchronization modes:
+  1. **Direct Firebase Cloud Sync (Recommended — Zero Server / Zero Vercel Needed):** Uses Firebase Client SDK (`firebase/auth` + `firebase/firestore`) authenticated by each operator's Firebase Email/Password account, protected strictly by server-enforced `firestore.rules` + `business_members/{uid}`.
+  2. **Optional Cloud Sync Hub:** If you prefer a dedicated LAN/cloud Hub server, clients authenticate to the Hub using `businessId` + `syncSecretToken` (`X-Alhadid-Sync-Secret`) + unique `deviceId`. Unauthorized requests receive **HTTP `403 Forbidden`**.
 
 ---
 
-## 2. Central Cloud Sync Hub Setup (Server / Owner Host)
+## 2. Option A (Recommended): Direct Firebase Cloud Sync — One-Time Firebase Setup (No Vercel / No Custom Server)
 
-Before client PCs can sync across machines, run one always-reachable **Cloud Sync Hub** instance connected to Firebase Cloud Firestore:
+You do **not** need Vercel, Railway, Render, or any standalone Node server when using Direct Firebase Cloud Sync. Every client EXE connects directly to Google Cloud Firestore while continuing to read and write strictly from its own local offline database (`Dexie` + `local-db`).
+
+Perform these **one-time** setup steps in the Firebase Console (`al-hadeed-traders` project):
+
+1. **Enable Firebase Authentication (Email/Password):**
+   - Open Firebase Console -> **Authentication** -> **Sign-in method** -> Enable **Email/Password**.
+   - Under **Users**, create an account for each authorized PC/operator (copy each user's **UID**).
+2. **Deploy Updated Firestore Security Rules & Composite Indexes:**
+   - From `d:\Alhadid traders\oilshop`:
+     ```powershell
+     npx firebase-tools login
+     npx firebase-tools deploy --only firestore:rules,firestore:indexes
+     ```
+   - `oilshop/firestore.rules` enforces:
+     - Authenticated Firebase users only (`request.auth != null`)
+     - Active membership in `business_members/{uid}` (`allow list, create, update, delete: if false` prevents any user from tampering with their own `businessId` or `role`)
+     - Strict `businessId` tenant isolation on every read/create/update/delete
+     - Role-based delete protection (`superadmin`/`admin` only for financial deletions; `synctombstones` immutable)
+   - `oilshop/firestore.indexes.json` includes composite `(businessId ASC, updatedAt ASC)` indexes for paginated incremental sync across all 38 ERP collections + `synctombstones`.
+3. **Register Authorized Users in `business_members/{uid}`:**
+   - In Firestore Database, create collection `business_members` and add a document whose Document ID equals the user's Auth `uid`:
+     ```json
+     {
+       "businessId": "al-hadeed-traders-main",
+       "role": "superadmin",
+       "active": true,
+       "email": "owner@alhadeedtraders.com"
+     }
+     ```
+   - Supported roles in rules: `superadmin`, `admin`, `manager`, `accountant`, `cashier`, `salesman`, `sales_user`, `user`.
+4. **Ensure Firestore Plan Supports Production Traffic:**
+   - Upgrade `al-hadeed-traders` from the free Spark tier to **Blaze** if daily sync traffic hits `429 RESOURCE_EXHAUSTED`.
+5. **Backfill `businessId` on Any Legacy Cloud Docs (If Migrating Pre-Existing Firestore Docs):**
+   - If you previously uploaded backup records directly to root collections without a `businessId` field, stamp `"businessId": "al-hadeed-traders-main"` onto those Firestore docs once using your owner/Admin script so client `where("businessId", "==", ...)` paginated queries match them cleanly.
+
+### Connecting Client PCs to Direct Firebase Sync
+1. Open **Al Hadeed Traders ERP** -> log in -> open **Settings -> Sync Status** (`/settings/sync-status`).
+2. Confirm **Business ID** is `al-hadeed-traders-main`.
+3. Under **Direct Firebase Cloud Sync (Deployment-Free)**, enter your authorized Firebase **Email** & **Password** and click **Sign In & Enable Direct Firebase Sync**.
+4. Navbar status transitions honestly from **Local Only** -> **Connecting to Firebase** -> **Connected to Firebase** / **All Changes Synced**.
+5. Any time you want to pull another PC's updates immediately, click **Refresh** (in the navbar or on Customers/Vendors/Items/Reports pages) — it checks Firebase, downloads changes & tombstones into this PC's local DB, and updates the UI without reloading the application.
+
+---
+
+## 2B. Option B (Optional): Central Cloud Sync Hub Setup (Server / Owner Host)
+
+Only use this section if you explicitly want to route sync through an optional custom Hub server:
 
 1. Connect your Vercel project (`oilshop`) to GitHub repository `https://github.com/nasrqasim/Najeeb-OilShop-Firebase-` (`main` branch).
 2. Configure the Hub server's environment variables:
@@ -42,8 +85,8 @@ Before client PCs can sync across machines, run one always-reachable **Cloud Syn
 ## 3. Installing the Software on Client PCs
 
 1. Distribute the NSIS installer from `desktop/release/public-updates/Al-Hadeed-Traders-Setup.exe` (or via your hosted GitHub Release / HTTPS release feed).
-   - **Verified Build v1.0.0 File Size:** `99,106,277` bytes (`94.52 MB`)
-   - **Verified SHA-256:** `9bdc5e4ae7c3bfbd9870d328caea2b08b9068a9b3d11d86f3ff9105036118e41`
+   - **Verified Build v1.0.0 File Size:** `99,122,527` bytes (`94.53 MB`)
+   - **Verified SHA-256:** `c247af31669fc18e4a8b43b1fc7223d09e73e3590bb71a626a96b14f6c2392d1`
    - **Authenticode Status:** `NotSigned` (self/unsigned build unless you supply a Windows code-signing certificate at build time)
 2. Run `Al-Hadeed-Traders-Setup.exe` on `PC 1`, `PC 2`, etc. (per-user install, creates Desktop and Start Menu shortcuts for **Al Hadeed Traders ERP**).
 3. Launch **Al Hadeed Traders ERP** from the shortcut. Wait for local Next.js startup and log in on the login screen.
@@ -166,7 +209,10 @@ From `d:\Alhadid traders\desktop`:
 
 | Symptom | Cause | Resolution |
 | :--- | :--- | :--- |
-| Navbar shows `Local Only — Configure Hub` | `cloudSyncUrl` is empty on this PC | Go to **Settings → Sync Status** (`/settings/sync-status`), enter the Hub URL, Business ID, and Sync Secret, and click **Save**. |
+| Navbar shows `Local Only` or `Authentication Required` | Neither Direct Firebase Sign-In nor Hub URL is configured/signed in | Open **Settings → Sync Status** (`/settings/sync-status`) and sign in under **Direct Firebase Cloud Sync** (or optionally configure a Hub URL). |
+| Navbar shows `Firebase Not Configured` | Email/Password provider disabled on Firebase project (`CONFIGURATION_NOT_FOUND`) | In Firebase Console (`al-hadeed-traders`), open **Authentication -> Sign-in method** and enable **Email/Password**. |
+| Sync shows `Permission Denied` | Missing or mismatched `business_members/{uid}` or deployed rules | Deploy `oilshop/firestore.rules` + `firestore.indexes.json` and ensure `business_members/{uid}` has `"active": true`, valid `"role"`, and matching `"businessId"`. |
+| Navbar shows `Conflict Detected (N)` | Two PCs edited the same financial/master record offline | Open **Settings → Sync Status** (`/settings/sync-status`), review conflicting fields under **Detected Sync Conflicts**, and pick **Keep Cloud** or **Keep Local (Push)**. |
 | Sync fails with `403 Unauthorized` | Mismatched `businessId` or wrong `syncSecretToken` | Verify `businessId` and `syncSecretToken` on the client exactly match `ALHADID_BUSINESS_ID` and `ALHADID_SYNC_SECRET` on the Cloud Sync Hub. |
 | Client stays `Offline — Changes Saved Locally` while internet works | Network outage during previous check or Hub unreachable | Confirm `https://<hub-url>/api/sync/config` loads from that PC; click the manual refresh icon in the navbar or open `/settings/sync-status` and click Sync Now. |
 | PC 1 updates do not appear on PC 2 | One PC points to a different Hub or `Local Only` | Compare `cloudSyncUrl` and `businessId` on both PCs inside `/settings/sync-status` and confirm both show `Online — Synced`. |

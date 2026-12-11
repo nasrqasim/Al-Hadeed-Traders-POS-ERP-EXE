@@ -1062,6 +1062,40 @@ async function runAuditPartB_LiveTwoPcBrowserUiSync() {
     assert.ok(!localOnlyText.includes("Cloud connected"), "Must NOT display 'Cloud connected' in local-only mode");
     assert.ok(!localOnlyText.includes("Online (Firebase)"), "Must NOT display 'Online (Firebase)' in local-only mode");
 
+    // Verify Direct Firebase Sync panel is present and unauthenticated Direct Firebase never claims connected
+    const directCardExists = await pc1.cdp.evalReadOnly(`Boolean(document.querySelector('[data-testid="direct-firebase-sync-card"]'))`, {
+      category: "sync-ui-direct-card",
+      awaitPromise: false,
+    });
+    assert.equal(directCardExists, true, "Direct Firebase Cloud Sync card must render in Sync Settings");
+    let initBadge = "";
+    for (let i = 0; i < 20; i++) {
+      initBadge = await pc1.cdp.evalReadOnly(`document.querySelector('[data-testid="sync-status-badge"]')?.innerText || ''`, {
+        category: "sync-ui-init-badge",
+        awaitPromise: false,
+      });
+      if (initBadge.includes("Local Only")) break;
+      await sleep(200);
+    }
+    assert.ok(initBadge.includes("Local Only"), `Expected honest Local Only badge (got: ${initBadge})`);
+    await pc1.cdp.eval(`document.querySelector('[data-testid="firebase-direct-connect-btn"]')?.click()`, {
+      category: "sync-ui-direct-unauth-click",
+      awaitPromise: false,
+    });
+    let unauthDirectBadge = "";
+    for (let i = 0; i < 30; i++) {
+      unauthDirectBadge = await pc1.cdp.evalReadOnly(`document.querySelector('[data-testid="sync-status-badge"]')?.innerText || ''`, {
+        category: "sync-ui-direct-unauth-poll",
+        awaitPromise: false,
+      });
+      if (unauthDirectBadge.includes("Authentication Required") || unauthDirectBadge.includes("Firebase Not Configured")) break;
+      await sleep(200);
+    }
+    assert.ok(
+      unauthDirectBadge.includes("Authentication Required") || unauthDirectBadge.includes("Firebase Not Configured"),
+      `Unauthenticated Direct Firebase must honestly show Authentication Required / Firebase Not Configured (got: "${unauthDirectBadge}")`
+    );
+
     // Try saving blank URL -> must report local-only warning, NOT "saved and connected"
     await pc1.cdp.eval(`document.querySelector('button[type="submit"]')?.click()`, { category: "sync-ui-submit-empty", awaitPromise: false });
     let emptySaveText = "";
@@ -1225,6 +1259,59 @@ async function runAuditPartB_LiveTwoPcBrowserUiSync() {
     }
     assert.ok(updatedOnPc1Dom, `Expected updated '${updatedCustName}' from PC 2 to appear automatically inside PC 1's open Customers screen DOM without reload!`);
     console.log(`PASS [B.10b]: PC 2 -> PC 1 live edit propagation verified! '${updatedCustName}' updated automatically in PC 1 open UI.`);
+
+    // B.Refresh: Verify TopBar Refresh & Customers Refresh pull cloud changes into Local DB WITHOUT window.location.reload()
+    const refreshCustId = `audit_refresh_${suffix}`;
+    const refreshCustName = `__AUDIT REFRESH PULL ${suffix}`;
+    cleanupDocIds.push({ collection: "parties", docId: refreshCustId });
+    await fetch(`${hubUrl}/api/sync/push`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Alhadid-Business-Id": BUSINESS_ID,
+        "X-Alhadid-Sync-Secret": SYNC_SECRET,
+        "X-Alhadid-Device-Id": "pc-remote-refresh-seed",
+      },
+      body: JSON.stringify({
+        businessId: BUSINESS_ID,
+        deviceId: "pc-remote-refresh-seed",
+        operations: [
+          {
+            opId: `op-refresh-${suffix}`,
+            collection: "parties",
+            docId: refreshCustId,
+            action: "upsert",
+            data: {
+              _id: refreshCustId,
+              name: refreshCustName,
+              companyName: refreshCustName,
+              code: `AUD-REF-${suffix}`,
+              type: "Customer",
+              phone: "0311-5556667",
+            },
+          },
+        ],
+      }),
+    });
+    await pc1.cdp.eval(`window.__noReloadSentinel = ${JSON.stringify("alive-" + suffix)}; document.querySelector('[data-testid="topbar-refresh-btn"]')?.click();`, {
+      category: "pc1-topbar-refresh",
+      awaitPromise: false,
+    });
+    let refreshArrived = false;
+    for (let i = 0; i < 40; i++) {
+      const checkRes = await pc1.cdp.evalReadOnly(`({ sentinel: window.__noReloadSentinel, hasText: (document.body?.innerText || '').includes(${JSON.stringify(refreshCustName)}) })`, {
+        category: "pc1-refresh-poll",
+        awaitPromise: false,
+      });
+      assert.equal(checkRes?.sentinel, "alive-" + suffix, "TopBar Refresh must NOT trigger window.location.reload()!");
+      if (checkRes?.hasText) {
+        refreshArrived = true;
+        break;
+      }
+      await sleep(200);
+    }
+    assert.ok(refreshArrived, `Clicking TopBar Refresh must pull '${refreshCustName}' into PC 1 local UI without reloading!`);
+    console.log("PASS [B.Refresh]: TopBar & Customers Refresh synced cloud delta into Local DB without window reload.");
 
     // B.9: Verify ALL core & operational collections propagate through Hub/Firestore cleanly
     const extraCols = [
