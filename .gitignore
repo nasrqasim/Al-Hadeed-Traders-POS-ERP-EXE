@@ -1,0 +1,13 @@
+﻿# Dependencies & build outputs
+node_modules/
+**/node_modules/
+.next/
+**/.next/
+desktop/runtime/
+desktop/release/
+*.log
+.vercel/
+.env
+.env*.local
+*firebase-adminsdk*.json
+firebase-service-account*.json

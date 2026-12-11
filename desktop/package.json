@@ -1,0 +1,85 @@
+{
+  "name": "al-hadeed-traders-desktop",
+  "version": "1.0.0",
+  "description": "Al Hadeed Traders Oil Shop ERP - Offline-First Windows Desktop Application",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "prepare:standalone": "node scripts/prepare-desktop.mjs",
+    "start": "electron .",
+    "pack:win": "electron-builder --win --x64",
+    "build:exe": "node scripts/prepare-desktop.mjs && electron-builder --win --x64",
+    "release:manifest": "node scripts/publish-release.mjs",
+    "release:publish": "node scripts/publish-release.mjs --build --github-upload"
+  },
+  "build": {
+    "appId": "com.alhadeedtraders.erp",
+    "productName": "Al Hadeed Traders",
+    "artifactName": "Al-Hadeed-Traders-Setup.exe",
+    "directories": {
+      "output": "release"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "nasrqasim",
+        "repo": "Al-Hadeed-Traders-POS-ERP-EXE",
+        "releaseType": "release"
+      }
+    ],
+    "files": [
+      "main.js",
+      "preload.js",
+      "prompt-preload.js",
+      "loading.html",
+      "prompt.html",
+      "package.json",
+      "assets/**"
+    ],
+    "extraResources": [
+      {
+        "from": "runtime",
+        "to": "runtime",
+        "filter": [
+          "**/*",
+          "!.env",
+          "!.env.local",
+          "!.env.*.local"
+        ]
+      }
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "signAndEditExecutable": false,
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
+      "installerHeaderIcon": "assets/icon.ico",
+      "shortcutName": "Al Hadeed Traders ERP",
+      "uninstallDisplayName": "Al Hadeed Traders ERP"
+    }
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8",
+    "png-to-ico": "^2.1.8"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  }
+}

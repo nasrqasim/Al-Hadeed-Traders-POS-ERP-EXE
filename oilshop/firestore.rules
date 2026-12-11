@@ -1,0 +1,11 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Next.js Server API routes communicate via Firebase Admin SDK (bypasses rules securely).
+    // Client SDK access requires an authenticated Firebase session.
+    match /{document=**} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}

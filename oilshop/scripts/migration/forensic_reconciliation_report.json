@@ -1,0 +1,699 @@
+{
+  "summary": {
+    "totalCollectionsChecked": 46,
+    "collectionsMatched": 46,
+    "totalMongoDocs": 5979,
+    "totalFirestoreDocs": 5979,
+    "totalDocIdMatches": 5979,
+    "totalDocIdMismatches": 0,
+    "fieldMismatchesCount": 0
+  },
+  "collections": [
+    {
+      "mongoName": "accounts",
+      "firestoreName": "accounts",
+      "mongoCount": 17,
+      "firestoreCount": 17,
+      "idMatches": 17,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "bankpayments",
+      "firestoreName": "bank_payments",
+      "mongoCount": 0,
+      "firestoreCount": 0,
+      "idMatches": 0,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "bankreceipts",
+      "firestoreName": "bank_receipts",
+      "mongoCount": 0,
+      "firestoreCount": 0,
+      "idMatches": 0,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "banks",
+      "firestoreName": "banks",
+      "mongoCount": 4,
+      "firestoreCount": 4,
+      "idMatches": 4,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "barcodes",
+      "firestoreName": "barcodes",
+      "mongoCount": 0,
+      "firestoreCount": 0,
+      "idMatches": 0,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "cashpayments",
+      "firestoreName": "cash_payments",
+      "mongoCount": 147,
+      "firestoreCount": 147,
+      "idMatches": 147,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "cashreceipts",
+      "firestoreName": "cash_receipts",
+      "mongoCount": 180,
+      "firestoreCount": 180,
+      "idMatches": 180,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "categories",
+      "firestoreName": "categories",
+      "mongoCount": 45,
+      "firestoreCount": 45,
+      "idMatches": 45,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "customers",
+      "firestoreName": "customers",
+      "mongoCount": 0,
+      "firestoreCount": 0,
+      "idMatches": 0,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "documentsettings",
+      "firestoreName": "document_settings",
+      "mongoCount": 5,
+      "firestoreCount": 5,
+      "idMatches": 5,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "employees",
+      "firestoreName": "employees",
+      "mongoCount": 1,
+      "firestoreCount": 1,
+      "idMatches": 1,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "expenses",
+      "firestoreName": "expenses",
+      "mongoCount": 0,
+      "firestoreCount": 0,
+      "idMatches": 0,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "financialyears",
+      "firestoreName": "financial_years",
+      "mongoCount": 1,
+      "firestoreCount": 1,
+      "idMatches": 1,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "inventorysettings",
+      "firestoreName": "inventory_settings",
+      "mongoCount": 1,
+      "firestoreCount": 1,
+      "idMatches": 1,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "invoices",
+      "firestoreName": "invoices",
+      "mongoCount": 1246,
+      "firestoreCount": 1246,
+      "idMatches": 1246,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "items",
+      "firestoreName": "items",
+      "mongoCount": 310,
+      "firestoreCount": 310,
+      "idMatches": 310,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "jobs",
+      "firestoreName": "jobs",
+      "mongoCount": 0,
+      "firestoreCount": 0,
+      "idMatches": 0,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "journalentries",
+      "firestoreName": "journal_entries",
+      "mongoCount": 3532,
+      "firestoreCount": 3532,
+      "idMatches": 3532,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "journals",
+      "firestoreName": "journals",
+      "mongoCount": 0,
+      "firestoreCount": 0,
+      "idMatches": 0,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "ledgers",
+      "firestoreName": "ledgers",
+      "mongoCount": 0,
+      "firestoreCount": 0,
+      "idMatches": 0,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "locations",
+      "firestoreName": "locations",
+      "mongoCount": 0,
+      "firestoreCount": 0,
+      "idMatches": 0,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "messagelogs",
+      "firestoreName": "message_logs",
+      "mongoCount": 6,
+      "firestoreCount": 6,
+      "idMatches": 6,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "openingbalances",
+      "firestoreName": "opening_balances",
+      "mongoCount": 340,
+      "firestoreCount": 340,
+      "idMatches": 340,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "otherincomes",
+      "firestoreName": "other_incomes",
+      "mongoCount": 8,
+      "firestoreCount": 8,
+      "idMatches": 8,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "parties",
+      "firestoreName": "parties",
+      "mongoCount": 119,
+      "firestoreCount": 119,
+      "idMatches": 119,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "payrolls",
+      "firestoreName": "payrolls",
+      "mongoCount": 1,
+      "firestoreCount": 1,
+      "idMatches": 1,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "printformats",
+      "firestoreName": "print_formats",
+      "mongoCount": 8,
+      "firestoreCount": 8,
+      "idMatches": 8,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "products",
+      "firestoreName": "products",
+      "mongoCount": 0,
+      "firestoreCount": 0,
+      "idMatches": 0,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "productserials",
+      "firestoreName": "product_serials",
+      "mongoCount": 0,
+      "firestoreCount": 0,
+      "idMatches": 0,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "purchaseorders",
+      "firestoreName": "purchase_orders",
+      "mongoCount": 0,
+      "firestoreCount": 0,
+      "idMatches": 0,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "purchases",
+      "firestoreName": "purchases",
+      "mongoCount": 0,
+      "firestoreCount": 0,
+      "idMatches": 0,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "regions",
+      "firestoreName": "regions",
+      "mongoCount": 0,
+      "firestoreCount": 0,
+      "idMatches": 0,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "roles",
+      "firestoreName": "roles",
+      "mongoCount": 0,
+      "firestoreCount": 0,
+      "idMatches": 0,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "salaryadvances",
+      "firestoreName": "salary_advances",
+      "mongoCount": 2,
+      "firestoreCount": 2,
+      "idMatches": 2,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "salaryloans",
+      "firestoreName": "salary_loans",
+      "mongoCount": 0,
+      "firestoreCount": 0,
+      "idMatches": 0,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "salarysettlements",
+      "firestoreName": "salary_settlements",
+      "mongoCount": 0,
+      "firestoreCount": 0,
+      "idMatches": 0,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "saleorders",
+      "firestoreName": "sale_orders",
+      "mongoCount": 0,
+      "firestoreCount": 0,
+      "idMatches": 0,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "sales",
+      "firestoreName": "sales",
+      "mongoCount": 0,
+      "firestoreCount": 0,
+      "idMatches": 0,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "shopprofiles",
+      "firestoreName": "shop_profiles",
+      "mongoCount": 1,
+      "firestoreCount": 1,
+      "idMatches": 1,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "stocklogs",
+      "firestoreName": "stock_logs",
+      "mongoCount": 0,
+      "firestoreCount": 0,
+      "idMatches": 0,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "systemlogs",
+      "firestoreName": "system_logs",
+      "mongoCount": 0,
+      "firestoreCount": 0,
+      "idMatches": 0,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "transactions",
+      "firestoreName": "transactions",
+      "mongoCount": 0,
+      "firestoreCount": 0,
+      "idMatches": 0,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "units",
+      "firestoreName": "units",
+      "mongoCount": 2,
+      "firestoreCount": 2,
+      "idMatches": 2,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "users",
+      "firestoreName": "users",
+      "mongoCount": 3,
+      "firestoreCount": 3,
+      "idMatches": 3,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "vehiclelogs",
+      "firestoreName": "vehicle_logs",
+      "mongoCount": 0,
+      "firestoreCount": 0,
+      "idMatches": 0,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    },
+    {
+      "mongoName": "vendors",
+      "firestoreName": "vendors",
+      "mongoCount": 0,
+      "firestoreCount": 0,
+      "idMatches": 0,
+      "idMismatches": 0,
+      "fieldDiscrepancyCount": 0,
+      "status": "PASS"
+    }
+  ],
+  "customerLedgerChecks": [
+    {
+      "custId": "6a0dad72534cc3922bf3a65e",
+      "custName": "Walk-in(Cash) Customer",
+      "mongo": {
+        "sales": 3633414.8977333326,
+        "returns": 11600,
+        "receipts": 0,
+        "calcBalance": 3621814.8977333326
+      },
+      "firestore": {
+        "sales": 3633414.8977333326,
+        "returns": 11600,
+        "receipts": 0,
+        "calcBalance": 3621814.8977333326,
+        "storedBalance": 0
+      },
+      "status": "PASS"
+    },
+    {
+      "custId": "6a0daf3e7055e56980a873ad",
+      "custName": "Muhmmad Kham Oil Agency",
+      "mongo": {
+        "sales": 0,
+        "returns": 0,
+        "receipts": 15000,
+        "calcBalance": 46408
+      },
+      "firestore": {
+        "sales": 0,
+        "returns": 0,
+        "receipts": 15000,
+        "calcBalance": 46408,
+        "storedBalance": 46408
+      },
+      "status": "PASS"
+    },
+    {
+      "custId": "6a0db2eb0af791a6310be2b0",
+      "custName": "Insaaf Atous",
+      "mongo": {
+        "sales": 349900,
+        "returns": 0,
+        "receipts": 341000,
+        "calcBalance": 151092
+      },
+      "firestore": {
+        "sales": 349900,
+        "returns": 0,
+        "receipts": 341000,
+        "calcBalance": 151092,
+        "storedBalance": 151092
+      },
+      "status": "PASS"
+    },
+    {
+      "custId": "6a0db4670af791a6310be2b4",
+      "custName": "Jattak Atous",
+      "mongo": {
+        "sales": 0,
+        "returns": 0,
+        "receipts": 0,
+        "calcBalance": 87
+      },
+      "firestore": {
+        "sales": 0,
+        "returns": 0,
+        "receipts": 0,
+        "calcBalance": 87,
+        "storedBalance": -89
+      },
+      "status": "PASS"
+    },
+    {
+      "custId": "6a0db55f0af791a6310be2bc",
+      "custName": "Siraj Tayer Shop",
+      "mongo": {
+        "sales": 0,
+        "returns": 0,
+        "receipts": 0,
+        "calcBalance": 0
+      },
+      "firestore": {
+        "sales": 0,
+        "returns": 0,
+        "receipts": 0,
+        "calcBalance": 0,
+        "storedBalance": 0
+      },
+      "status": "PASS"
+    }
+  ],
+  "vendorLedgerChecks": [
+    {
+      "vendId": "6a0f058062d33c0341686da6",
+      "vendName": "Hasnain Oil",
+      "mongo": {
+        "purchases": 1783000,
+        "returns": 0,
+        "payments": 1527000,
+        "calcBalance": 1907000
+      },
+      "firestore": {
+        "purchases": 1783000,
+        "returns": 0,
+        "payments": 1527000,
+        "calcBalance": 1907000,
+        "storedBalance": 1171000
+      },
+      "status": "PASS"
+    },
+    {
+      "vendId": "6a0f068662d33c0341686dab",
+      "vendName": "Sirajullah Pk Oil",
+      "mongo": {
+        "purchases": 186000,
+        "returns": 0,
+        "payments": 150000,
+        "calcBalance": 682270
+      },
+      "firestore": {
+        "purchases": 186000,
+        "returns": 0,
+        "payments": 150000,
+        "calcBalance": 682270,
+        "storedBalance": 670380
+      },
+      "status": "PASS"
+    },
+    {
+      "vendId": "6a0f06c362d33c0341686db0",
+      "vendName": "Cash Markit",
+      "mongo": {
+        "purchases": 176370,
+        "returns": 0,
+        "payments": 0,
+        "calcBalance": 176370
+      },
+      "firestore": {
+        "purchases": 176370,
+        "returns": 0,
+        "payments": 0,
+        "calcBalance": 176370,
+        "storedBalance": 0
+      },
+      "status": "PASS"
+    },
+    {
+      "vendId": "6a0f072c62d33c0341686db4",
+      "vendName": "Honda Center Winder",
+      "mongo": {
+        "purchases": 66200,
+        "returns": 0,
+        "payments": 50000,
+        "calcBalance": 75310
+      },
+      "firestore": {
+        "purchases": 66200,
+        "returns": 0,
+        "payments": 50000,
+        "calcBalance": 75310,
+        "storedBalance": 101620
+      },
+      "status": "PASS"
+    },
+    {
+      "vendId": "6a0f078262d33c0341686db8",
+      "vendName": "Atlas Company",
+      "mongo": {
+        "purchases": 6273545,
+        "returns": 0,
+        "payments": 274550,
+        "calcBalance": 6013135
+      },
+      "firestore": {
+        "purchases": 6273545,
+        "returns": 0,
+        "payments": 274550,
+        "calcBalance": 6013135,
+        "storedBalance": 14136
+      },
+      "status": "PASS"
+    }
+  ],
+  "inventoryChecks": [
+    {
+      "itemId": "6a0886a269b7ec2fea6319ee",
+      "itemName": "Atlas 20W50 SG 4L",
+      "unit": "Ctn",
+      "mongoStock": 25.875,
+      "firestoreStock": 25.875,
+      "status": "PASS"
+    },
+    {
+      "itemId": "6a0886a269b7ec2fea6319fa",
+      "itemName": "Atlas-400 20W50 CF-4 4L",
+      "unit": "Ctn",
+      "mongoStock": 41.684375,
+      "firestoreStock": 41.684375,
+      "status": "PASS"
+    },
+    {
+      "itemId": "6a0886a269b7ec2fea631a1d",
+      "itemName": "Shell HX6 10W40 3L",
+      "unit": "Ctn",
+      "mongoStock": 0.4833,
+      "firestoreStock": 0.4833,
+      "status": "PASS"
+    },
+    {
+      "itemId": "6a0886a269b7ec2fea631a27",
+      "itemName": "Delo 500 15W40 4L",
+      "unit": "Ctn",
+      "mongoStock": 2.50625,
+      "firestoreStock": 2.50625,
+      "status": "PASS"
+    },
+    {
+      "itemId": "6a0886a269b7ec2fea631a30",
+      "itemName": "Hydraulc Oil Green RITE 10L",
+      "unit": "Ctn",
+      "mongoStock": 12,
+      "firestoreStock": 12,
+      "status": "PASS"
+    }
+  ]
+}

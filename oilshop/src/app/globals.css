@@ -1,0 +1,393 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ===================================================
+   GLOBAL THEME FOUNDATION
+   =================================================== */
+
+:root {
+  --bg-primary: #f8fafc;
+  --bg-secondary: #ffffff;
+  --bg-card: #ffffff;
+  --border-color: #e2e8f0;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #94a3b8;
+  --input-bg: #f8fafc;
+  --input-border: #e2e8f0;
+}
+
+.dark {
+  --bg-primary: #0F172A;
+  --bg-secondary: #1E293B;
+  --bg-card: #1E293B;
+  --bg-input: #243247;
+  --bg-row-alt: #2B3A52;
+  --border-color: #334155;
+  --text-primary: #F8FAFC;
+  --text-main: #E2E8F0;
+  --text-secondary: #94A3B8;
+  --text-muted: #94A3B8;
+  --input-bg: #243247;
+  --input-border: #334155;
+  --accent-sky: #38BDF8;
+  --accent-green: #22C55E;
+  --accent-maroon: #7F1D1D;
+}
+
+/* ===================================================
+   GLOBAL ELEMENT DEFAULTS & NIGHT-VISION DARK THEME
+   =================================================== */
+
+body {
+  @apply bg-slate-100 text-slate-900 transition-colors duration-300;
+}
+
+.dark body,
+.dark html {
+  background-color: #0F172A !important;
+  color: #E2E8F0 !important;
+}
+
+/* Soft Eye-Friendly Headings & Text in Night-Vision Dark Mode */
+.dark h1, 
+.dark h2, 
+.dark h3, 
+.dark h4, 
+.dark h5, 
+.dark h6 {
+  color: #F8FAFC !important;
+}
+
+.dark p, 
+.dark span:not([class*="text-rose-"]):not([class*="text-emerald-"]):not([class*="text-amber-"]):not([class*="text-blue-"]):not([class*="text-sky-"]):not([class*="text-cyan-"]):not([class*="text-purple-"]):not([class*="text-red-"]):not([class*="text-green-"]):not([class*="text-orange-"]):not([class*="text-yellow-"]) {
+  color: #E2E8F0 !important;
+}
+
+/* Balanced Cool Grey Secondary Labels */
+.dark .text-slate-400,
+.dark .text-slate-500,
+.dark .text-slate-600,
+.dark .text-gray-400,
+.dark .text-gray-500,
+.dark .text-muted-foreground {
+  color: #94A3B8 !important;
+}
+
+.dark .text-slate-700,
+.dark .text-slate-800,
+.dark .text-slate-900,
+.dark .text-gray-700,
+.dark .text-gray-800,
+.dark .text-gray-900 {
+  color: #F8FAFC !important;
+}
+
+/* Tables in Night-Vision Dark Mode */
+.dark table {
+  background-color: #1E293B !important;
+  color: #E2E8F0 !important;
+}
+
+.dark thead,
+.dark thead tr,
+.dark thead th {
+  background-color: #243247 !important;
+  color: #94A3B8 !important;
+  font-weight: 800 !important;
+  border-color: #334155 !important;
+}
+
+.dark tbody tr {
+  border-color: #334155 !important;
+  background-color: #1E293B !important;
+}
+
+.dark tbody tr:nth-child(even) {
+  background-color: #243247 !important;
+}
+
+.dark tbody tr:hover {
+  background-color: #2B3A52 !important;
+}
+
+.dark tbody td {
+  color: #E2E8F0 !important;
+  border-color: #334155 !important;
+}
+
+/* Form inputs & controls in Night-Vision Dark Mode */
+.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.dark select,
+.dark textarea {
+  background-color: #243247 !important;
+  border-color: #334155 !important;
+  color: #F8FAFC !important;
+  font-weight: 600 !important;
+}
+
+.dark input:focus:not([type="checkbox"]):not([type="radio"]),
+.dark select:focus,
+.dark textarea:focus {
+  border-color: #38BDF8 !important;
+}
+
+.dark input::placeholder,
+.dark textarea::placeholder {
+  color: #94A3B8 !important;
+}
+
+.dark label {
+  color: #94A3B8 !important;
+}
+
+/* Modal, Panel & Card containers in Night-Vision Dark Mode */
+.dark .bg-white,
+.dark .bg-slate-900 {
+  background-color: #1E293B !important;
+  color: #E2E8F0 !important;
+}
+
+.dark .bg-slate-950 {
+  background-color: #0F172A !important;
+}
+
+.dark .border-slate-100,
+.dark .border-slate-200,
+.dark .border-slate-300,
+.dark .border-slate-800 {
+  border-color: #334155 !important;
+}
+
+.dark .bg-slate-50,
+.dark .bg-slate-100,
+.dark .bg-slate-800 {
+  background-color: #243247 !important;
+}
+
+.dark button {
+  color: #E2E8F0;
+}
+
+/* ===================================================
+   COMPONENT UTILITIES
+   =================================================== */
+
+.erp-card {
+  border-radius: 0.75rem;
+  border: 1px solid #e2e8f0;
+  background-color: #ffffff;
+  padding: 1rem;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.dark .erp-card {
+  background-color: #1E293B !important;
+  border-color: #334155 !important;
+  box-shadow: none !important;
+}
+
+.erp-page {
+  background-color: #ffffff;
+  border-radius: 1rem;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+}
+
+.dark .erp-page {
+  background-color: #1E293B !important;
+  border-color: #334155 !important;
+  box-shadow: none !important;
+}
+
+.erp-input {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  background-color: #f8fafc;
+  border: 1px solid #f1f5f9;
+  border-radius: 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #0f172a;
+  outline: none;
+  transition: all 0.2s;
+}
+
+.dark .erp-input {
+  background-color: #243247 !important;
+  border-color: #334155 !important;
+  color: #F8FAFC !important;
+}
+
+/* ===================================================
+   SCROLLBAR STYLING
+   =================================================== */
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  @apply bg-slate-300 dark:bg-slate-700 rounded-full;
+}
+
+.visible-scrollbar::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.visible-scrollbar::-webkit-scrollbar-track {
+  background: #e2e8f0;
+  border-radius: 8px;
+}
+.dark .visible-scrollbar::-webkit-scrollbar-track {
+  background: #1e1e1e;
+  border-radius: 8px;
+}
+.visible-scrollbar::-webkit-scrollbar-thumb {
+  background: #94a3b8;
+  border-radius: 8px;
+  border: 2px solid #e2e8f0;
+}
+.dark .visible-scrollbar::-webkit-scrollbar-thumb {
+  background: #475569;
+  border-radius: 8px;
+  border: 2px solid #1e1e1e;
+}
+.visible-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #64748b;
+}
+.dark .visible-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+.visible-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #94a3b8 #e2e8f0;
+}
+.dark .visible-scrollbar {
+  scrollbar-color: #475569 #1e1e1e;
+}
+
+/* ===================================================
+   PRINT STYLES
+   =================================================== */
+
+@media print {
+  /* Hide all UI shell elements, interactive modules, buttons, and sidebars */
+  aside, 
+  header, 
+  nav, 
+  footer, 
+  button, 
+  .no-print,
+  .print\:hidden,
+  .print-hidden,
+  .sidebar,
+  .topbar,
+  [role="navigation"],
+  [role="button"] {
+    display: none !important;
+  }
+
+  /* Hide search inputs, filter containers, and form inputs globally */
+  input,
+  select,
+  textarea,
+  label,
+  .search-container,
+  .filter-container,
+  /* Hide filters bar in ReportLayout and detail pages */
+  div.mt-8.p-6.bg-slate-50,
+  div.mt-8.p-6.rounded-\[2rem\],
+  .shadow-inner {
+    display: none !important;
+  }
+
+  /* Hide sticky actions and form headers */
+  .sticky.top-0,
+  div.sticky {
+    display: none !important;
+  }
+
+  /* Hide KPI/metric grids and cards in list views */
+  .grid:has(.erp-card),
+  .erp-card,
+  .stats-grid {
+    display: none !important;
+  }
+
+  /* Hide the Last Column ("Actions") in tables if it contains button/svg elements */
+  th:last-child:has(button),
+  td:last-child:has(button),
+  th:last-child:has([role="button"]),
+  td:last-child:has([role="button"]),
+  th:last-child:has(svg),
+  td:last-child:has(svg) {
+    display: none !important;
+  }
+
+  /* Reset outer layout wrappers and left offsets */
+  .ml-64,
+  div.ml-64,
+  body div.ml-64 {
+    margin-left: 0 !important;
+    padding-left: 0 !important;
+  }
+
+  main, 
+  .main-content, 
+  .flex-1 {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  /* Ensure body and html occupy the full width on print */
+  html, body {
+    background: white !important;
+    color: black !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* Expand print containers to full page width */
+  .print-container {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  /* Table adjustments on printing */
+  table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+  }
+
+  th, td {
+    border: 1px solid #cbd5e1 !important;
+    padding: 6px 8px !important;
+    font-size: 11px !important;
+    color: black !important;
+  }
+}
+
+/* Hide number input spinners/arrows for inputs with the .no-spinner class */
+.no-spinner::-webkit-outer-spin-button,
+.no-spinner::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.no-spinner[type=number] {
+  -moz-appearance: textfield;
+}

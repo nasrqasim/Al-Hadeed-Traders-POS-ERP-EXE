@@ -1,0 +1,68 @@
+[
+  {
+    "_id": "6a0cb9b5fbd105a35d4b37dc",
+    "recipientName": "Nasrullah Qasim",
+    "recipientPhone": "03152914836",
+    "type": "Receipt",
+    "status": "Sent",
+    "errorMessage": "Sent via WhatsApp Web (No Cloud API credentials)",
+    "createdAt": "2026-05-19T19:27:49.688Z",
+    "updatedAt": "2026-05-19T19:27:49.688Z",
+    "__v": 0
+  },
+  {
+    "_id": "6a0cba3bfbd105a35d4b37df",
+    "recipientName": "Nasrullah Qasim",
+    "recipientPhone": "03152914836",
+    "type": "Receipt",
+    "status": "Sent",
+    "errorMessage": "Sent via WhatsApp Web (No Cloud API credentials)",
+    "createdAt": "2026-05-19T19:30:03.679Z",
+    "updatedAt": "2026-05-19T19:30:03.679Z",
+    "__v": 0
+  },
+  {
+    "_id": "6a0cba84fbd105a35d4b37e1",
+    "recipientName": "Nasrullah Qasim",
+    "recipientPhone": "03152914836",
+    "type": "Receipt",
+    "status": "Sent",
+    "errorMessage": "Sent via WhatsApp Web (No Cloud API credentials)",
+    "createdAt": "2026-05-19T19:31:16.671Z",
+    "updatedAt": "2026-05-19T19:31:16.671Z",
+    "__v": 0
+  },
+  {
+    "_id": "6a0cc480a3ddab211b1a929f",
+    "recipientName": "Customer",
+    "recipientPhone": "03152914836",
+    "type": "Invoice",
+    "status": "Sent",
+    "errorMessage": "Sent via WhatsApp Web (No Cloud API credentials)",
+    "createdAt": "2026-05-19T20:13:52.251Z",
+    "updatedAt": "2026-05-19T20:13:52.251Z",
+    "__v": 0
+  },
+  {
+    "_id": "6a0cd0e9f3fc8fe8cddee3ce",
+    "recipientName": "Customer",
+    "recipientPhone": "03152914836",
+    "type": "Invoice",
+    "status": "Failed",
+    "errorMessage": "(#131030) Recipient phone number not in allowed list",
+    "createdAt": "2026-05-19T21:06:49.996Z",
+    "updatedAt": "2026-05-19T21:06:49.996Z",
+    "__v": 0
+  },
+  {
+    "_id": "6a0d57395e329f5afdd5fac5",
+    "recipientName": "Customer",
+    "recipientPhone": "03152914836",
+    "type": "Invoice",
+    "status": "Failed",
+    "errorMessage": "Authentication Error",
+    "createdAt": "2026-05-20T06:39:53.990Z",
+    "updatedAt": "2026-05-20T06:39:53.990Z",
+    "__v": 0
+  }
+]
