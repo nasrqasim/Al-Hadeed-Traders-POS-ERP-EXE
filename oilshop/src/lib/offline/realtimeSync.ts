@@ -185,7 +185,7 @@ export async function pullIncrementalDelta(
   isDeltaPulling = true;
   pendingFollowupDelta = false;
   const ac = typeof AbortController !== "undefined" ? new AbortController() : null;
-  const abortTimer = ac ? setTimeout(() => ac.abort(), 12000) : null;
+  const abortTimer = ac ? setTimeout(() => ac.abort(), 30000) : null;
   try {
     const cursorRecord = await offlineDB.syncMeta.get("lastDeltaCursor").catch(() => null);
     let since = options.forceFull ? "" : String(cursorRecord?.value || "");

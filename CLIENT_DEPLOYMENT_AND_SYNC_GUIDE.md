@@ -85,8 +85,8 @@ Only use this section if you explicitly want to route sync through an optional c
 ## 3. Installing the Software on Client PCs
 
 1. Distribute the NSIS installer from `desktop/release/public-updates/Al-Hadeed-Traders-Setup.exe` (or via your hosted GitHub Release / HTTPS release feed).
-   - **Verified Build v1.0.0 File Size:** `99,122,527` bytes (`94.53 MB`)
-   - **Verified SHA-256:** `c247af31669fc18e4a8b43b1fc7223d09e73e3590bb71a626a96b14f6c2392d1`
+   - **Verified Build v1.0.0 File Size:** `99,122,675` bytes (`94.53 MB`)
+   - **Verified SHA-256:** `b0a76efe3c397888f835824ac06c8e8608624e761a7141152c90405a8dfe4d01`
    - **Authenticode Status:** `NotSigned` (self/unsigned build unless you supply a Windows code-signing certificate at build time)
 2. Run `Al-Hadeed-Traders-Setup.exe` on `PC 1`, `PC 2`, etc. (per-user install, creates Desktop and Start Menu shortcuts for **Al Hadeed Traders ERP**).
 3. Launch **Al Hadeed Traders ERP** from the shortcut. Wait for local Next.js startup and log in on the login screen.

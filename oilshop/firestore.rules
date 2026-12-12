@@ -23,40 +23,56 @@ service cloud.firestore {
     }
 
     function memberRole() {
-      return member().role;
+      return member().role is string ? member().role.lower() : '';
     }
 
     function isAdminRole() {
-      return isActiveMember() && memberRole() in ['superadmin', 'super_admin', 'Super Admin', 'admin', 'Admin'];
+      return isActiveMember() && memberRole() in ['superadmin', 'super_admin', 'super admin', 'admin', 'administrator', 'owner'];
     }
 
     function isAdminOrManager() {
-      return isAdminRole() || (isActiveMember() && memberRole() in ['manager', 'Manager']);
+      return isAdminRole() || (isActiveMember() && memberRole() in ['manager']);
     }
 
     function canManageFinance() {
-      return isAdminOrManager() || (isActiveMember() && memberRole() in ['accountant', 'Accountant']);
+      return isAdminOrManager() || (isActiveMember() && memberRole() in ['accountant']);
     }
 
     function canOperate() {
-      return canManageFinance() || (isActiveMember() && memberRole() in ['cashier', 'Cashier', 'salesman', 'Salesman', 'sales_user', 'Sales User', 'user', 'User']);
+      return canManageFinance() || (isActiveMember() && memberRole() in ['cashier', 'salesman', 'sales_user', 'sales user', 'user', 'operator']);
     }
 
-    function sameBusinessExisting() {
+    function isLegacyMainDefaultAllowed() {
+      return isActiveMember()
+        && !('businessId' in resource.data)
+        && (member().businessId == 'al-hadeed-traders-main'
+          || ('allowLegacyDefaultBusiness' in member() && member().allowLegacyDefaultBusiness == true));
+    }
+
+    function sameBusinessList() {
       return isActiveMember() && resource.data.businessId == member().businessId;
     }
 
+    function sameBusinessDocAccess() {
+      return isActiveMember()
+        && (('businessId' in resource.data && resource.data.businessId == member().businessId)
+          || isLegacyMainDefaultAllowed());
+    }
+
     function sameBusinessCreate() {
-      return isActiveMember() && request.resource.data.businessId == member().businessId;
+      return isActiveMember()
+        && request.resource.data.businessId is string
+        && request.resource.data.businessId == member().businessId;
     }
 
     function sameBusinessUpdate() {
-      return sameBusinessExisting()
+      return sameBusinessDocAccess()
+        && request.resource.data.businessId is string
         && request.resource.data.businessId == member().businessId
-        && request.resource.data.businessId == resource.data.businessId;
+        && (!('businessId' in resource.data) || request.resource.data.businessId == resource.data.businessId);
     }
 
-    // Membership & Tenant Registry — read-own only, never client-writable (prevents changing businessId or role)
+    // Privileged Membership & Tenant Registry — read-own only, never client-writable (prevents changing businessId or role)
     match /business_members/{uid} {
       allow get: if isSignedIn() && request.auth.uid == uid;
       allow list, create, update, delete: if false;
@@ -64,39 +80,58 @@ service cloud.firestore {
 
     match /businesses/{businessId} {
       allow get: if isActiveMember() && member().businessId == businessId;
-      allow list: if false;
-      allow write: if false;
+      allow list, write: if false;
+    }
+
+    // Privileged Users Collection — readable/writable strictly by Admins & Managers of the same business
+    match /users/{docId} {
+      allow list: if isAdminOrManager() && sameBusinessList();
+      allow get: if isAdminOrManager() && sameBusinessDocAccess();
+      allow create: if isAdminOrManager() && sameBusinessCreate();
+      allow update: if isAdminOrManager() && sameBusinessUpdate();
+      allow delete: if isAdminRole() && sameBusinessDocAccess();
     }
 
     // Admin / RBAC / Accounting Configuration Collections
     match /{col}/{docId} {
-      allow read: if col in [
-        'users', 'roles', 'financialyears', 'openingbalances',
-        'shopprofiles', 'documentsettings', 'inventorysettings', 'printformats', 'accounts'
-      ] && sameBusinessExisting();
+      allow list: if col in [
+        'roles', 'financialyears', 'openingbalances',
+        'shopprofiles', 'documentsettings', 'inventorysettings', 'printformats', 'accounts', 'sync_conflicts'
+      ] && sameBusinessList();
+      allow get: if col in [
+        'roles', 'financialyears', 'openingbalances',
+        'shopprofiles', 'documentsettings', 'inventorysettings', 'printformats', 'accounts', 'sync_conflicts'
+      ] && sameBusinessDocAccess();
       allow create: if col in [
-        'users', 'roles', 'financialyears', 'openingbalances',
-        'shopprofiles', 'documentsettings', 'inventorysettings', 'printformats', 'accounts'
+        'roles', 'financialyears', 'openingbalances',
+        'shopprofiles', 'documentsettings', 'inventorysettings', 'printformats', 'accounts', 'sync_conflicts'
       ] && isAdminOrManager() && sameBusinessCreate();
       allow update: if col in [
-        'users', 'roles', 'financialyears', 'openingbalances',
-        'shopprofiles', 'documentsettings', 'inventorysettings', 'printformats', 'accounts'
+        'roles', 'financialyears', 'openingbalances',
+        'shopprofiles', 'documentsettings', 'inventorysettings', 'printformats', 'accounts', 'sync_conflicts'
       ] && isAdminOrManager() && sameBusinessUpdate();
       allow delete: if col in [
-        'users', 'roles', 'financialyears', 'openingbalances',
-        'shopprofiles', 'documentsettings', 'inventorysettings', 'printformats', 'accounts'
-      ] && isAdminRole() && sameBusinessExisting();
+        'roles', 'financialyears', 'openingbalances',
+        'shopprofiles', 'documentsettings', 'inventorysettings', 'printformats', 'accounts', 'sync_conflicts'
+      ] && isAdminRole() && sameBusinessDocAccess();
     }
 
     // Financial & Inventory Transaction Collections
     match /{col}/{docId} {
-      allow read: if col in [
+      allow list: if col in [
         'invoices', 'saleorders', 'purchaseorders',
         'cashreceipts', 'bankreceipts', 'cashpayments', 'bankpayments',
         'journalentries', 'expenses', 'otherincomes',
         'payrolls', 'salaryadvances', 'salaryloans', 'salarysettlements',
         'stocklogs', 'vehiclelogs'
-      ] && sameBusinessExisting();
+      ] && sameBusinessList();
+      allow get: if col in [
+        'invoices', 'saleorders', 'purchaseorders',
+        'cashreceipts', 'bankreceipts', 'cashpayments', 'bankpayments',
+        'journalentries', 'expenses', 'otherincomes',
+        'payrolls', 'salaryadvances', 'salaryloans', 'salarysettlements',
+        'stocklogs', 'vehiclelogs'
+      ] && sameBusinessDocAccess();
       allow create: if col in [
         'invoices', 'saleorders', 'purchaseorders',
         'cashreceipts', 'bankreceipts', 'cashpayments', 'bankpayments',
@@ -117,15 +152,19 @@ service cloud.firestore {
         'journalentries', 'expenses', 'otherincomes',
         'payrolls', 'salaryadvances', 'salaryloans', 'salarysettlements',
         'stocklogs', 'vehiclelogs'
-      ] && isAdminRole() && sameBusinessExisting();
+      ] && isAdminRole() && sameBusinessDocAccess();
     }
 
     // Master Data Collections
     match /{col}/{docId} {
-      allow read: if col in [
+      allow list: if col in [
         'parties', 'items', 'categories', 'banks', 'units',
         'employees', 'locations', 'regions', 'jobs', 'productserials'
-      ] && sameBusinessExisting();
+      ] && sameBusinessList();
+      allow get: if col in [
+        'parties', 'items', 'categories', 'banks', 'units',
+        'employees', 'locations', 'regions', 'jobs', 'productserials'
+      ] && sameBusinessDocAccess();
       allow create: if col in [
         'parties', 'items', 'categories', 'banks', 'units',
         'employees', 'locations', 'regions', 'jobs', 'productserials'
@@ -137,12 +176,13 @@ service cloud.firestore {
       allow delete: if col in [
         'parties', 'items', 'categories', 'banks', 'units',
         'employees', 'locations', 'regions', 'jobs', 'productserials'
-      ] && isAdminRole() && sameBusinessExisting();
+      ] && isAdminRole() && sameBusinessDocAccess();
     }
 
     // Deletion Tombstones (append/update by Admins only; immutable audit trail)
     match /{col}/{docId} {
-      allow read: if col in ['synctombstones', 'sync_tombstones'] && sameBusinessExisting();
+      allow list: if col in ['synctombstones', 'sync_tombstones'] && sameBusinessList();
+      allow get: if col in ['synctombstones', 'sync_tombstones'] && sameBusinessDocAccess();
       allow create: if col in ['synctombstones', 'sync_tombstones'] && isAdminRole() && sameBusinessCreate();
       allow update: if col in ['synctombstones', 'sync_tombstones'] && isAdminRole() && sameBusinessUpdate();
       allow delete: if false;
@@ -150,13 +190,14 @@ service cloud.firestore {
 
     // Operational Logs & Device Presence
     match /{col}/{docId} {
-      allow read: if col in ['messagelogs', 'systemlogs', 'userheartbeats'] && sameBusinessExisting();
+      allow list: if col in ['messagelogs', 'systemlogs', 'userheartbeats'] && sameBusinessList();
+      allow get: if col in ['messagelogs', 'systemlogs', 'userheartbeats'] && sameBusinessDocAccess();
       allow create: if col in ['messagelogs', 'systemlogs', 'userheartbeats'] && isActiveMember() && sameBusinessCreate();
       allow update: if col in ['messagelogs', 'systemlogs', 'userheartbeats'] && isActiveMember() && sameBusinessUpdate();
-      allow delete: if col in ['messagelogs', 'systemlogs', 'userheartbeats'] && isAdminRole() && sameBusinessExisting();
+      allow delete: if col in ['messagelogs', 'systemlogs', 'userheartbeats'] && isAdminRole() && sameBusinessDocAccess();
     }
 
-    // Explicit Deny on any unlisted path
+    // Explicit Deny on any unlisted or server-only path
     match /{document=**} {
       allow read, write: if false;
     }

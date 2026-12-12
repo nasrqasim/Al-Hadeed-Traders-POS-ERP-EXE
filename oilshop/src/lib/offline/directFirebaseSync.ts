@@ -826,9 +826,9 @@ export async function pullIncrementalDirectFromFirebase(
   }
 
   isDirectPullRunning = true;
+  const pullStartedIso = new Date().toISOString();
   let totalUpdated = 0;
   let totalDeleted = 0;
-  let maxObservedUpdatedAt = "";
 
   try {
     const cursorRec = await offlineDB.syncMeta.get("lastDirectFirebaseCursor").catch(() => null);
@@ -868,7 +868,15 @@ export async function pullIncrementalDirectFromFirebase(
         }
 
         const q = query(collection(db, colName), ...constraints);
-        const snap = await getDocs(q);
+        let snap;
+        try {
+          snap = await getDocs(q);
+        } catch (colErr: any) {
+          if (colName === "users" && classifyFirebaseError(colErr).health === "PERMISSION_DENIED") {
+            break;
+          }
+          throw colErr;
+        }
         if (snap.empty) break;
 
         lastVisible = snap.docs[snap.docs.length - 1];
@@ -877,8 +885,6 @@ export async function pullIncrementalDirectFromFirebase(
           const tombs: any[] = [];
           snap.docs.forEach((d) => {
             const data = d.data() as Record<string, any>;
-            const ts = toIsoTimestamp(data.updatedAt) || toIsoTimestamp(data.deletedAt);
-            if (ts && ts > maxObservedUpdatedAt) maxObservedUpdatedAt = ts;
             tombs.push({ _id: d.id, id: d.id, ...data });
           });
           if (tombs.length > 0) {
@@ -889,8 +895,6 @@ export async function pullIncrementalDirectFromFirebase(
           const batchDocs: any[] = [];
           snap.docs.forEach((d) => {
             const data = d.data() as Record<string, any>;
-            const ts = toIsoTimestamp(data.updatedAt) || toIsoTimestamp(data.createdAt);
-            if (ts && ts > maxObservedUpdatedAt) maxObservedUpdatedAt = ts;
             // Still ingest even if own device updated elsewhere unless pending queue holds unsaved edit
             batchDocs.push({ _id: d.id, id: d.id, ...data });
           });
@@ -905,14 +909,12 @@ export async function pullIncrementalDirectFromFirebase(
     }
 
     const syncCompletedIso = new Date().toISOString();
-    // Advance cursor ONLY after every page persisted cleanly
+    // Advance cursor monotonically using pull start watermark (-2s overlap) so no write committed mid-pull is skipped
     if (!options.collections || options.collections.length === 0) {
-      const baseCursorMs = maxObservedUpdatedAt
-        ? Date.parse(maxObservedUpdatedAt)
-        : Date.parse(syncCompletedIso);
-      const safeCursor = !Number.isNaN(baseCursorMs)
-        ? new Date(baseCursorMs - 1000).toISOString()
-        : syncCompletedIso;
+      const startMs = Date.parse(pullStartedIso);
+      const safeCursor = !Number.isNaN(startMs)
+        ? new Date(startMs - 2000).toISOString()
+        : pullStartedIso;
       await offlineDB.syncMeta.put({ key: "lastDirectFirebaseCursor", value: safeCursor });
     }
     await offlineDB.syncMeta.put({ key: "lastSyncTime", value: syncCompletedIso });

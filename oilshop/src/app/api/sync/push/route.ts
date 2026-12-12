@@ -105,12 +105,13 @@ export async function POST(req: NextRequest) {
           }
         }
 
+        const opWriteTime = new Date().toISOString();
         const incomingPayload: Record<string, any> = {
           ...(rawOp.data || {}),
           _id: docId,
           id: docId,
           originDeviceId: rawOp.data?.originDeviceId || deviceId,
-          updatedAt: serverTime,
+          updatedAt: opWriteTime,
           ...(opId ? { opId } : {}),
           ...(rawOp.baseUpdatedAt ? { _baseUpdatedAt: rawOp.baseUpdatedAt } : {}),
         };
@@ -128,7 +129,10 @@ export async function POST(req: NextRequest) {
           continue;
         }
 
-        const toPersist = { ...resolved.merged };
+        const toPersist: Record<string, any> = {
+          ...resolved.merged,
+          updatedAt: resolved.action === "conflict" ? resolved.merged.updatedAt : new Date().toISOString(),
+        };
         delete toPersist._baseUpdatedAt;
 
         await setDoc(docRef, toPersist, { merge: true });
@@ -154,7 +158,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         ok: true,
-        serverTime,
+        serverTime: new Date().toISOString(),
         appliedCount: results.filter((r) => r.status === "applied" || r.status === "duplicate-ignored").length,
         failedCount: results.filter((r) => r.status === "failed").length,
         conflictCount: results.filter((r) => r.status === "conflict").length,

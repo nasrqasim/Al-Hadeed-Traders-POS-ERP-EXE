@@ -174,8 +174,12 @@ function runSecurityRulesAndIndexAudit() {
     "Must enforce strict cross-business tenant isolation"
   );
   assert.ok(
-    rules.includes("isAdminRole() && sameBusinessExisting()"),
+    rules.includes("isAdminRole() && sameBusinessDocAccess()"),
     "Must restrict destructive deletes to authorized Admin roles"
+  );
+  assert.ok(
+    rules.includes("match /users/{docId}") && rules.includes("isAdminOrManager()"),
+    "Must restrict privileged users collection to Admin/Manager roles"
   );
   assert.ok(
     rules.includes("match /{document=**}") && rules.includes("allow read, write: if false;"),

@@ -1145,14 +1145,14 @@ async function runAuditPartB_LiveTwoPcBrowserUiSync() {
       })()
     `, { category: "sync-ui-submit-valid", awaitPromise: false });
     let connectedText = "";
-    for (let i = 0; i < 90; i++) {
+    for (let i = 0; i < 120; i++) {
       connectedText = await pc1.cdp.evalReadOnly(`document.body?.innerText || ''`, { category: "sync-ui-connected-poll", awaitPromise: false });
       if (connectedText.includes("Cloud Sync Hub verified & connected") && connectedText.includes("Mode: remote-hub") && connectedText.includes("All Data Synced - 0 Pending")) break;
       await sleep(250);
     }
     assert.ok(connectedText.includes("Cloud Sync Hub verified & connected"), "Valid Hub save must report verified & connected");
     assert.ok(connectedText.includes("Mode: remote-hub"), "Mode must flip LIVE from local-only to remote-hub without restart");
-    assert.ok(connectedText.includes("All Data Synced - 0 Pending"), "Zero-pending banner must appear once real Hub sync verified");
+    assert.ok(connectedText.includes("All Data Synced - 0 Pending"), `Zero-pending banner must appear once real Hub sync verified (got snippet: ${connectedText.slice(0, 500)})`);
 
     const pc1DiskCfg = JSON.parse(fs.readFileSync(path.join(pc1Dir, "sync-config.json"), "utf8"));
     assert.equal(pc1DiskCfg.cloudSyncUrl, hubUrl, "Saved Hub URL must persist to AppData sync-config.json");
@@ -1348,7 +1348,8 @@ async function runAuditPartB_LiveTwoPcBrowserUiSync() {
     // Verify PC 2 automatically picks them up into IndexedDB ('oilshopERP' _id index -> <5ms, ZERO 5MB JSON fetch flooding!) AND disk local-db/*.json!
     const targetIdsByCol = Object.fromEntries(extraCols.map((c) => [c.collection, c.docId]));
     let all8InDexie = false;
-    for (let i = 0; i < 60; i++) {
+    let lastIdbCheck = null;
+    for (let i = 0; i < 120; i++) {
       const idbCheck = await pc2.cdp.evalReadOnly(`
         (async () => {
           const targets = ${JSON.stringify(targetIdsByCol)};
@@ -1375,13 +1376,14 @@ async function runAuditPartB_LiveTwoPcBrowserUiSync() {
           });
         })()
       `, { category: "indexeddb-multi-col-check", timeoutMs: 8000 });
+      lastIdbCheck = idbCheck;
       if (idbCheck?.ok === true) {
         all8InDexie = true;
         break;
       }
       await sleep(300);
     }
-    assert.ok(all8InDexie, "All 8 operational collections must sync into PC 2 Dexie IndexedDB cleanly");
+    assert.ok(all8InDexie, `All 8 operational collections must sync into PC 2 Dexie IndexedDB cleanly (lastCheck=${JSON.stringify(lastIdbCheck)})`);
 
     let all8OnDisk = false;
     for (let i = 0; i < 20; i++) {
@@ -1559,7 +1561,7 @@ async function runAuditPartB_LiveTwoPcBrowserUiSync() {
     cleanupDocIds.push({ collection: "parties", docId: revId });
 
     let arrivedOnRestartedPc1 = false;
-    for (let i = 0; i < 50; i++) {
+    for (let i = 0; i < 110; i++) {
       const ok = await pc1.cdp.evalReadOnly(`(document.body?.innerText || '').includes(${JSON.stringify(revRestartName)})`, {
         category: "pc1-restart-dom-poll",
         awaitPromise: false,

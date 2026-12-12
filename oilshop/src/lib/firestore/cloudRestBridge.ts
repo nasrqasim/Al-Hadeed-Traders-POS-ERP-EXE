@@ -13,6 +13,7 @@ let cachedClockSkewSec = 0;
 let lastSkewCheckAt = 0;
 let cachedAccessToken = "";
 let cachedTokenExpiryMs = 0;
+let inFlightTokenPromise: Promise<{ token: string; projectId: string }> | null = null;
 
 function loadRuntimeCredentials(): ServiceAccountCreds | null {
   if (typeof window !== "undefined") return null;
@@ -133,36 +134,47 @@ async function getOAuthAccessToken(): Promise<{ token: string; projectId: string
   if (cachedAccessToken && Date.now() < cachedTokenExpiryMs - 60000) {
     return { token: cachedAccessToken, projectId: creds.projectId };
   }
-
-  const iat = await getAccurateUnixSeconds();
-  const b64url = (obj: any) => Buffer.from(JSON.stringify(obj)).toString("base64url");
-  const header = b64url({ alg: "RS256", typ: "JWT" });
-  const payload = b64url({
-    iss: creds.clientEmail,
-    scope: "https://www.googleapis.com/auth/datastore",
-    aud: "https://oauth2.googleapis.com/token",
-    exp: iat + 3600,
-    iat,
-  });
-  const unsigned = `${header}.${payload}`;
-  const sig = crypto.createSign("RSA-SHA256").update(unsigned).sign(creds.privateKey, "base64url");
-  const assertion = `${unsigned}.${sig}`;
-
-  const body = `grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=${encodeURIComponent(assertion)}`;
-  const res = await httpsRequestIPv4("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body,
-    timeoutMs: 12000,
-  });
-
-  const parsed = JSON.parse(res.body || "{}");
-  if (!parsed.access_token) {
-    throw new Error(`OAuth token exchange failed (${res.status}): ${res.body}`);
+  if (inFlightTokenPromise) {
+    return inFlightTokenPromise;
   }
-  cachedAccessToken = parsed.access_token;
-  cachedTokenExpiryMs = Date.now() + Number(parsed.expires_in || 3500) * 1000;
-  return { token: cachedAccessToken, projectId: creds.projectId };
+
+  inFlightTokenPromise = (async () => {
+    const iat = await getAccurateUnixSeconds();
+    const b64url = (obj: any) => Buffer.from(JSON.stringify(obj)).toString("base64url");
+    const header = b64url({ alg: "RS256", typ: "JWT" });
+    const payload = b64url({
+      iss: creds.clientEmail,
+      scope: "https://www.googleapis.com/auth/datastore",
+      aud: "https://oauth2.googleapis.com/token",
+      exp: iat + 3600,
+      iat,
+    });
+    const unsigned = `${header}.${payload}`;
+    const sig = crypto.createSign("RSA-SHA256").update(unsigned).sign(creds.privateKey, "base64url");
+    const assertion = `${unsigned}.${sig}`;
+
+    const body = `grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=${encodeURIComponent(assertion)}`;
+    const res = await httpsRequestIPv4("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body,
+      timeoutMs: 12000,
+    });
+
+    const parsed = JSON.parse(res.body || "{}");
+    if (!parsed.access_token) {
+      throw new Error(`OAuth token exchange failed (${res.status}): ${res.body}`);
+    }
+    cachedAccessToken = parsed.access_token;
+    cachedTokenExpiryMs = Date.now() + Number(parsed.expires_in || 3500) * 1000;
+    return { token: cachedAccessToken, projectId: creds.projectId };
+  })();
+
+  try {
+    return await inFlightTokenPromise;
+  } finally {
+    inFlightTokenPromise = null;
+  }
 }
 
 function toFirestoreValue(val: any): any {
